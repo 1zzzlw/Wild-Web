@@ -1,0 +1,195 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light;
+  --studio-bg: #ecebe6;
+  --studio-surface: #faf9f6;
+  --studio-glass-base: #f4f3ee;
+  --studio-text: #252c33;
+  --studio-muted: #515a62;
+  --studio-accent: #855737;
+  --studio-input: #f1f0ec;
+  --studio-orange: #865420;
+  --studio-warm: #f4e7d5;
+  --studio-danger: #a33940;
+  --studio-success: #286449;
+  --studio-edge: #ffffffcc;
+  --studio-shadow: #22273726;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --studio-bg: #171e29;
+  --studio-surface: #252f3e;
+  --studio-glass-base: #202c3d;
+  --studio-text: #f1f4fa;
+  --studio-muted: #c0cbd9;
+  --studio-accent: #a6b9ed;
+  --studio-input: #1c2735;
+  --studio-orange: #ecc08c;
+  --studio-warm: #473b30;
+  --studio-danger: #ffa5a7;
+  --studio-success: #94d6b0;
+  --studio-edge: #d4e3ff38;
+  --studio-shadow: #09101c45;
+}
+
+/* 弹层挂在 body 下，全站颜色与 Element Plus 的交互状态统一从根节点继承。 */
+:root[data-theme] {
+  --studio-glass: color-mix(in srgb, var(--studio-glass-base) var(--glass-opacity, 84%), transparent);
+  --studio-glass-dense: color-mix(in srgb, var(--studio-glass) 76%, var(--studio-surface));
+  --studio-glass-shadow: inset 0 1px 0 var(--studio-edge), 0 8px 28px var(--studio-shadow);
+  --studio-border: color-mix(in srgb, var(--studio-text) 16%, transparent);
+  --studio-accent-border: color-mix(in srgb, var(--studio-accent) 47%, transparent);
+  --studio-hover: color-mix(in srgb, var(--studio-accent) 14%, var(--studio-surface));
+  --el-color-primary: var(--studio-accent);
+  --el-color-primary-light-3: color-mix(in srgb, var(--studio-accent) 84%, var(--studio-surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--studio-accent) 60%, var(--studio-surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--studio-accent) 38%, var(--studio-surface));
+  --el-color-primary-light-8: color-mix(in srgb, var(--studio-accent) 26%, var(--studio-surface));
+  --el-color-primary-light-9: var(--studio-hover);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--studio-accent) 84%, var(--studio-text));
+  --el-color-success: var(--studio-success);
+  --el-color-warning: var(--studio-orange);
+  --el-color-danger: var(--studio-danger);
+  --el-color-error: var(--studio-danger);
+  --el-color-info: var(--studio-muted);
+  --el-color-success-light-8: color-mix(in srgb, var(--el-color-success) 28%, var(--studio-surface));
+  --el-color-success-light-9: color-mix(in srgb, var(--el-color-success) 14%, var(--studio-surface));
+  --el-color-warning-light-8: color-mix(in srgb, var(--el-color-warning) 28%, var(--studio-surface));
+  --el-color-warning-light-9: color-mix(in srgb, var(--el-color-warning) 14%, var(--studio-surface));
+  --el-color-danger-light-8: color-mix(in srgb, var(--el-color-danger) 28%, var(--studio-surface));
+  --el-color-danger-light-9: color-mix(in srgb, var(--el-color-danger) 14%, var(--studio-surface));
+  --el-color-error-light-8: color-mix(in srgb, var(--el-color-error) 28%, var(--studio-surface));
+  --el-color-error-light-9: color-mix(in srgb, var(--el-color-error) 14%, var(--studio-surface));
+  --el-color-info-light-8: color-mix(in srgb, var(--el-color-info) 28%, var(--studio-surface));
+  --el-color-info-light-9: color-mix(in srgb, var(--el-color-info) 14%, var(--studio-surface));
+  --el-bg-color-page: var(--studio-bg);
+  --el-bg-color: var(--studio-surface);
+  --el-bg-color-overlay: var(--studio-surface);
+  --el-fill-color-blank: var(--studio-input);
+  --el-fill-color-light: var(--studio-hover);
+  --el-fill-color: var(--studio-hover);
+  --el-fill-color-dark: color-mix(in srgb, var(--studio-text) 15%, var(--studio-surface));
+  --el-fill-color-darker: color-mix(in srgb, var(--studio-text) 24%, var(--studio-surface));
+  --el-fill-color-extra-light: var(--studio-input);
+  --el-text-color-primary: var(--studio-text);
+  --el-text-color-regular: var(--studio-text);
+  --el-text-color-secondary: var(--studio-muted);
+  --el-text-color-placeholder: var(--studio-muted);
+  --el-text-color-disabled: color-mix(in srgb, var(--studio-muted) 70%, var(--studio-surface));
+  --el-border-color: var(--studio-border);
+  --el-border-color-light: var(--studio-border);
+  --el-border-color-lighter: color-mix(in srgb, var(--studio-text) 11%, transparent);
+  --el-border-color-extra-light: var(--el-border-color-lighter);
+  --el-border-color-dark: color-mix(in srgb, var(--studio-text) 25%, transparent);
+  --el-border-radius-base: 8px;
+  --el-box-shadow-light: 0 8px 28px var(--studio-shadow);
+}
+
+.studio-glass, .el-popper.is-light, .el-dialog, .el-message-box, .el-notification {
+  background: var(--studio-glass-dense);
+  backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--studio-border);
+  border-radius: 14px;
+  box-shadow: var(--studio-glass-shadow);
+}
+.el-popper.is-light .el-dropdown-menu { background: transparent; }
+.el-popper.is-light > .el-popper__arrow::before { background: var(--studio-surface); }
+:root[data-theme] .el-button--primary:not(.is-plain, .is-link, .is-text) {
+  --el-button-text-color: var(--studio-bg);
+  --el-button-hover-text-color: var(--studio-bg);
+  --el-button-active-text-color: var(--studio-bg);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] { --studio-glass: var(--studio-surface); --glass-filter: none !important; }
+}
+
+button:focus-visible, select:focus-visible, input:focus-visible, [role="separator"]:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-delay: 0ms !important;
+  animation-duration: .01ms !important;
+  transition-duration: .01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0ms !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--studio-text);
+  background: var(--studio-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+button {
+  font-family: inherit;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--studio-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--el-border-color-dark);
+  border: 2px solid var(--studio-bg);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--studio-muted);
+}
+.building-category-select {
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--studio-border);
+  border-radius: 6px;
+  background: var(--studio-input);
+  color: var(--studio-text);
+  font: inherit;
+}
+
+.viewport-selection-box {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid var(--studio-accent);
+  background: color-mix(in srgb, var(--studio-accent) 14%, transparent);
+  box-shadow: 0 0 7px var(--studio-accent-border);
+}
+
+canvas.box-selecting, .plan-canvas.box-selecting { cursor: crosshair; }

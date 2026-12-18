@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" color="#124995">
+  <title>WildAgent</title>
+  <style>
+    @media (prefers-color-scheme: dark) { svg { color: #91bdff; } }
+  </style>
+  <g stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="currentColor" fill-opacity=".12" d="M7 15 18 11V56H7ZM46 11 57 15V56H46Z" />
+    <path d="m4 15 14-7 4 2M42 10l4-2 14 7M18 12l6 22 8-18 8 18 6-22M23 56l9-20 9 20M4 56h56" />
+  </g>
+</svg>
