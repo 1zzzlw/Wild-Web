@@ -12,14 +12,14 @@
  * 重连机制：
  * - 指数退避（1s → 2s → 4s → 8s → 16s → 30s 上限）
  * - ±25% 随机抖动避免惊群效应
- * - 最大重试 10 次，超出后停止
+ * - 断开后持续退避重连
  * - 连接成功后重置重试计数
  *
  * 心跳机制：
  * - 每 15 秒发送 ping
- * - 30 秒内未收到任何服务端消息则判定连接断开
+ * - 心跳由共用 WebSocketConnection 维护，超时后重新建连
  * - 主动关闭并触发重连
- * - 监听页面可见性变化：恢复可见时立即检测连接状态并补发心跳，避免浏览器后台节流导致误断连
+ * - 页面恢复可见时立即检测连接状态
  *
  * 连接状态：
  * - connecting / connected / disconnected / reconnecting
@@ -47,50 +47,18 @@ import { useSelectionStore } from '../stores/selectionStore'
 import { useAuthStore } from '../stores/authStore'
 import { agentEnabled, fetchGeneratedBlueprint } from '../services/agentApi'
 import { workspaceApi } from '../services/workspaceApi'
-import { usePresenceStore } from '../extensions/presence/store'
-import { trackSessionActivity } from '../extensions/presence/activity'
-import { PRESENCE_VISITOR_NAME_CHANGED_EVENT } from '../extensions/presence/types'
+import { WebSocketConnection, sameOriginWebSocketUrl } from '../services/websocketConnection'
 import { generateSceneSummary } from '../wild/sceneSummary'
 import { AGENT_PROTOCOL_VERSION, createUserMessageRequest } from './protocol'
 import type { AgentMessage, AgentReplyResponse, BlueprintGeneratedResponse, StopGenerationRequest } from '../types/agent'
 import type { Blueprint } from '../types/blueprint'
 
-/** 重连配置 */
-const RECONNECT_CONFIG = {
-  initialDelay: 1000,    // 初始重连延迟 1s
-  maxDelay: 30000,       // 最大重连延迟 30s
-  factor: 2,             // 指数退避因子
-  jitter: 0.25,          // ±25% 随机抖动
-  maxAttempts: 10        // 最大重试次数
-} as const
-
-/** 心跳配置 */
-const HEARTBEAT_CONFIG = {
-  interval: 15000,       // ping 间隔 15s
-  timeout: 30000         // 后端长计算期间允许最多 30s 响应延迟
-} as const
+const SUBMISSION_CHECK_INTERVAL = 30_000
 
 export class AgentBridge {
-  private ws: WebSocket | null = null
-  private url: string
+  private readonly connection: WebSocketConnection<AgentMessage>
+  private accountId: string | undefined
 
-  // 重连状态
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
-  private reconnectDelay: number = RECONNECT_CONFIG.initialDelay
-  private reconnectAttempts: number = 0
-
-  // 心跳状态
-  private heartbeatTimer: ReturnType<typeof setInterval> | null = null
-  private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null
-
-  // 标记是否为主动断开（不触发重连）
-  private manualDisconnect: boolean = false
-
-  // 页面可见性变化处理（解决浏览器后台标签页节流 setInterval 导致心跳中断的问题）
-  private visibilityChangeHandler: (() => void) | null = null
-  private lastHiddenTime: number = 0
-  private visitorNameChangeHandler: EventListener | null = null
-  private activityTracker: ReturnType<typeof trackSessionActivity> | null = null
   /** 将迟到事件路由回发起请求的会话，避免切换会话后串消息。 */
   private requestContexts = new Map<string, {
     sessionId: string
@@ -103,235 +71,80 @@ export class AgentBridge {
   /** 产物加载与正式回复可能紧邻到达；回复必须等产物处理完再落盘。 */
   private artifactTasks = new Map<string, Promise<boolean>>()
   constructor(url?: string) {
-    this.url = url ?? this.buildDefaultUrl()
-  }
-
-  /** 根据当前页面地址生成 WebSocket URL，通过 nginx /ws/ 代理 */
-  private buildDefaultUrl(): string {
-    if (typeof window === 'undefined') return 'ws://localhost/ws/agent'
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    return `${wsProtocol}//${window.location.host}/ws/agent`
-  }
-
-  /** Presence 展示名只作为连接参数，不参与 Agent 请求。 */
-  private buildConnectionUrl(visitorName: string): string {
-    if (!visitorName) return this.url
-    const separator = this.url.includes('?') ? '&' : '?'
-    return `${this.url}${separator}visitor_name=${encodeURIComponent(visitorName)}`
-  }
-
-  /** 初始化连接 */
-  connect() {
-    if (this.ws && (this.ws.readyState === WebSocket.CONNECTING || this.ws.readyState === WebSocket.OPEN)) return
-    const agentStore = useAgentStore()
-    const presenceStore = usePresenceStore()
-
-    this.manualDisconnect = false
-    presenceStore.setConnectionStatus('connecting')
-    agentStore.setConnectionStatus('connecting')
-
-    try {
-      this.setupVisitorNameListener()
-      this.ws = new WebSocket(this.buildConnectionUrl(presenceStore.visitorName))
-      const connection = this.ws
-
-      this.ws.onopen = () => {
-        if (this.ws !== connection) return
-        console.log('[AgentBridge] WebSocket 已连接')
-        presenceStore.setConnectionStatus('connected')
-        agentStore.setConnectionStatus('connected')
-        agentStore.clearNetworkError()
-
-        // 重置重连计数器
-        this.reconnectAttempts = 0
-        this.reconnectDelay = RECONNECT_CONFIG.initialDelay
-
-        // 启动心跳 + 页面可见性监听
-        this.startHeartbeat()
-        this.setupVisibilityListener()
-        this.activityTracker?.dispose()
-        this.activityTracker = trackSessionActivity(state => {
-          if (this.ws === connection && connection.readyState === WebSocket.OPEN) connection.send(JSON.stringify({
-            protocol_version: AGENT_PROTOCOL_VERSION, type: 'presence_activity', ...state,
-          }))
-        })
-        if (this.reconnectTimer) {
-          clearTimeout(this.reconnectTimer)
-          this.reconnectTimer = null
-        }
-        this.resumeActiveGenerations()
-      }
-
-      this.ws.onmessage = (event) => {
-        if (this.ws !== connection) return
-        try {
-          const message: AgentMessage = JSON.parse(event.data)
-
-          // 任意服务端消息都证明连接仍存活，不应只依赖 pong 清理超时。
-          this.handleSocketActivity()
-
-          if (message.protocol_version !== AGENT_PROTOCOL_VERSION) {
-            agentStore.addSystemMessage(
-              `Agent 协议版本不兼容：收到 ${message.protocol_version || 'unknown'}，当前为 ${AGENT_PROTOCOL_VERSION}`,
-            )
-            return
-          }
-
-          // 优先处理心跳响应（不进入业务逻辑）
-          if (message.type === 'pong') {
-            this.handlePong(message.timestamp)
-            return
-          }
-
-          if (message.type === 'network_error') {
-            this.handleNetworkError(message.error)
-            return
-          }
-
-          if (
-            'request_id' in message
-            && typeof message.request_id === 'string'
-            && 'event_seq' in message
-            && typeof message.event_seq === 'number'
-          ) {
-            const lastSequence = this.lastEventSequences.get(message.request_id) || 0
-            if (message.event_seq <= lastSequence) return
-            this.lastEventSequences.set(message.request_id, message.event_seq)
-          }
-
-          this.handleMessage(message)
-        } catch (error) {
-          console.error('[AgentBridge] 解析消息失败', error)
-        }
-      }
-
-      this.ws.onerror = () => {
-        console.error('[AgentBridge] WebSocket 错误')
-      }
-
-      this.ws.onclose = () => {
-        if (this.ws !== connection) return
-        this.ws = null
-        console.log('[AgentBridge] WebSocket 已断开')
-        this.activityTracker?.dispose()
-        this.activityTracker = null
-        this.stopHeartbeat()
-        presenceStore.setConnectionStatus(
-          this.manualDisconnect ? 'disconnected' : 'reconnecting',
-        )
+    this.connection = new WebSocketConnection<AgentMessage>({
+      url: () => url ?? sameOriginWebSocketUrl('/ws/agent'),
+      canConnect: () => agentEnabled && useAuthStore().canEdit,
+      onStatus: status => {
+        const store = useAgentStore()
+        store.setConnectionStatus(status)
+        if (status === 'connected') store.clearNetworkError()
+      },
+      onOpen: () => this.resumeActiveGenerations(),
+      onMessage: message => this.receive(message),
+      onClose: event => {
+        const store = useAgentStore()
+        if (!store.networkError) store.setNetworkError('未连接到 Agent 服务，正在自动重连')
         this.interruptNonDurableTurns('Agent 连接中断，请重新发送请求')
-
-        if (!this.manualDisconnect) {
-          // 不在此处设 disconnected，交给 scheduleReconnect 统一管理状态
-          this.scheduleReconnect()
-        } else {
-          agentStore.setConnectionStatus('disconnected')
-        }
-      }
-    } catch (error) {
-      console.error('[AgentBridge] 连接失败', error)
-      if (!this.manualDisconnect) {
-        this.scheduleReconnect()
-      } else {
-        agentStore.setConnectionStatus('disconnected')
-      }
-    }
+        if (event.code === 1008) void useAuthStore().refresh().catch(() => {})
+      },
+    })
   }
 
-  /** 监听页面可见性变化 —— 解决浏览器后台标签页节流 setInterval 导致心跳中断 */
-  private setupVisibilityListener() {
-    this.removeVisibilityListener()
-
-    this.visibilityChangeHandler = () => {
-      if (document.hidden) {
-        this.lastHiddenTime = Date.now()
-        console.log('[AgentBridge] 页面隐藏，记录时间')
-      } else {
-        const hiddenDuration = Date.now() - this.lastHiddenTime
-        console.log(`[AgentBridge] 页面恢复可见，隐藏时长: ${hiddenDuration}ms`)
-
-        // 如果隐藏时间超过心跳间隔，立即检测连接状态
-        if (hiddenDuration > HEARTBEAT_CONFIG.interval) {
-          if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            // 连接看起来还在，发一个 ping 确认
-            this.sendPing()
-            // 重置心跳定时器，避免旧定时器干扰
-            this.stopHeartbeat()
-            this.startHeartbeat()
-            console.log('[AgentBridge] 页面恢复后已重置心跳')
-          } else if (!this.manualDisconnect) {
-            // 连接已断开，立即重连（不等定时器）
-            console.log('[AgentBridge] 页面恢复后发现连接断开，立即重连')
-            this.reconnectAttempts = 0
-            this.reconnectDelay = RECONNECT_CONFIG.initialDelay
-            this.connect()
-          }
-        }
-      }
-    }
-
-    document.addEventListener('visibilitychange', this.visibilityChangeHandler)
+  private get ws() {
+    return this.connection.socket
   }
 
-  /** 移除页面可见性监听 */
-  private removeVisibilityListener() {
-    if (this.visibilityChangeHandler) {
-      document.removeEventListener('visibilitychange', this.visibilityChangeHandler)
-      this.visibilityChangeHandler = null
+  /** 登录后连接 Python Agent，成功握手时恢复后台任务。 */
+  connect() {
+    const auth = useAuthStore()
+    if (!agentEnabled || !auth.canEdit) return
+    if (this.accountId !== auth.user?.id) {
+      this.requestContexts.clear()
+      this.lastEventSequences.clear()
+      this.artifactTasks.clear()
+      this.accountId = auth.user?.id
     }
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.resumeActiveGenerations()
+      return
+    }
+    this.connection.connect()
   }
 
-  /** 名称修改后只更新 Presence 快照，不重建 Agent 会话。 */
-  private setupVisitorNameListener() {
-    this.removeVisitorNameListener()
-    this.visitorNameChangeHandler = (event: Event) => {
-      const visitorName = (event as CustomEvent<unknown>).detail
-      if (
-        typeof visitorName !== 'string'
-        || !this.ws
-        || this.ws.readyState !== WebSocket.OPEN
-      ) return
-      this.ws.send(JSON.stringify({
-        protocol_version: AGENT_PROTOCOL_VERSION,
-        type: 'presence_identify',
-        display_name: visitorName,
-      }))
-    }
-    window.addEventListener(
-      PRESENCE_VISITOR_NAME_CHANGED_EVENT,
-      this.visitorNameChangeHandler,
-    )
-  }
-
-  private removeVisitorNameListener() {
-    if (!this.visitorNameChangeHandler) return
-    window.removeEventListener(
-      PRESENCE_VISITOR_NAME_CHANGED_EVENT,
-      this.visitorNameChangeHandler,
-    )
-    this.visitorNameChangeHandler = null
-  }
-
-  /** 断开连接（主动，不触发重连） */
-  disconnect() {
-    this.manualDisconnect = true
-
-    // 清除所有定时器 + 页面可见性监听
-    this.clearAllTimers()
-    this.removeVisibilityListener()
-    this.removeVisitorNameListener()
-
-    if (this.ws) {
-      this.ws.close()
-      this.ws = null
-    }
-    for (const context of this.requestContexts.values()) delete context.submission
-
+  private receive(message: AgentMessage) {
     const agentStore = useAgentStore()
-    const presenceStore = usePresenceStore()
-    agentStore.setConnectionStatus('disconnected')
-    presenceStore.setConnectionStatus('disconnected')
-    agentStore.clearNetworkError()
+    if (message.protocol_version !== AGENT_PROTOCOL_VERSION) {
+      agentStore.addSystemMessage(
+        `Agent 协议版本不兼容：收到 ${message.protocol_version || 'unknown'}，当前为 ${AGENT_PROTOCOL_VERSION}`,
+      )
+      return
+    }
+    if (message.type === 'pong') {
+      this.handlePong()
+      return
+    }
+    if (message.type === 'network_error') {
+      this.handleNetworkError(message.error)
+      return
+    }
+    if ('request_id' in message && typeof message.request_id === 'string'
+      && typeof message.event_seq === 'number') {
+      const lastSequence = this.lastEventSequences.get(message.request_id) || 0
+      if (message.event_seq <= lastSequence) return
+      if (message.event_seq !== lastSequence + 1) {
+        // 保留最后连续事件序号，重连后请求缺失事件。
+        this.ws?.close()
+        return
+      }
+      this.lastEventSequences.set(message.request_id, message.event_seq)
+    }
+    this.handleMessage(message)
+  }
+
+  disconnect() {
+    this.connection.disconnect()
+    for (const context of this.requestContexts.values()) delete context.submission
+    useAgentStore().clearNetworkError()
   }
 
   /** 发送用户消息 */
@@ -348,7 +161,7 @@ export class AgentBridge {
     const sceneStore = useSceneStore()
     const selectionStore = useSelectionStore()
 
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+    if (!agentStore.isConnected || this.ws?.readyState !== WebSocket.OPEN) {
       agentStore.addSystemMessage('未连接到 Agent 服务')
       return null
     }
@@ -440,7 +253,6 @@ export class AgentBridge {
   /** 处理后端返回的业务消息 */
   private handleMessage(message: AgentMessage) {
     const agentStore = useAgentStore()
-    const presenceStore = usePresenceStore()
     if ('request_id' in message && message.request_id
       && !(message.type === 'error' && message.code === 'generation_not_found')) {
       const context = this.requestContexts.get(message.request_id)
@@ -645,10 +457,6 @@ export class AgentBridge {
         void this.handleAgentReply(message)
         break
 
-      case 'presence_update':
-        presenceStore.updatePresence(message.online_count, message.clients, message.session_activity_supported)
-        break
-
       case 'error':
         {
         const context = this.requestContexts.get(message.request_id)
@@ -784,9 +592,8 @@ export class AgentBridge {
   private handleNetworkError(error: string) {
     console.warn('[AgentBridge] 收到网络错误:', error)
     const agentStore = useAgentStore()
-    const presenceStore = usePresenceStore()
     agentStore.setNetworkError(error)
-    presenceStore.setConnectionStatus('disconnected')
+    this.ws?.close()
     agentStore.addSystemMessage(`⚠️ 网络异常: ${error}`)
   }
 
@@ -919,133 +726,17 @@ export class AgentBridge {
     ])
   }
 
-  /** 启动心跳 */
-  private startHeartbeat() {
-    this.stopHeartbeat()
-
-    this.heartbeatTimer = setInterval(() => {
-      // 上一次探测仍在等待时不叠加新的 timeout，保持单一在途心跳。
-      if (this.pongTimeoutTimer) return
-      this.sendPing()
-
-      // 设置 pong 超时
-      this.pongTimeoutTimer = setTimeout(() => {
-        console.warn('[AgentBridge] 心跳超时，未收到 pong 响应')
-        this.onHeartbeatTimeout()
-      }, HEARTBEAT_CONFIG.timeout)
-    }, HEARTBEAT_CONFIG.interval)
-  }
-
-  /** 停止心跳 */
-  private stopHeartbeat() {
-    if (this.heartbeatTimer) {
-      clearInterval(this.heartbeatTimer)
-      this.heartbeatTimer = null
-    }
-    if (this.pongTimeoutTimer) {
-      clearTimeout(this.pongTimeoutTimer)
-      this.pongTimeoutTimer = null
-    }
-  }
-
-  /** 发送 ping */
-  private sendPing() {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return
-
-    const pingMsg = {
-      protocol_version: AGENT_PROTOCOL_VERSION,
-      type: 'ping' as const,
-      timestamp: Date.now()
-    }
-    this.ws.send(JSON.stringify(pingMsg))
-    this.activityTracker?.publish()
-  }
-
   /** 处理 pong 响应 */
-  private handlePong(_timestamp: number) {
-    this.handleSocketActivity()
+  private handlePong() {
+    if (!useAgentStore().isConnected) return
     const now = Date.now()
     const accountId = useAuthStore().user?.id
     for (const [requestId, context] of this.requestContexts) {
       const submission = context.submission
       if (!submission || submission.accountId !== accountId
-        || now - submission.checkedAt < HEARTBEAT_CONFIG.timeout) continue
+        || now - submission.checkedAt < SUBMISSION_CHECK_INTERVAL) continue
       submission.checkedAt = now
       this.requestGenerationState(context.sessionId, requestId)
-    }
-  }
-
-  /** 收到任意服务端消息都表示当前连接仍然活跃。 */
-  private handleSocketActivity() {
-    // 清除 pong 超时定时器
-    if (this.pongTimeoutTimer) {
-      clearTimeout(this.pongTimeoutTimer)
-      this.pongTimeoutTimer = null
-    }
-  }
-
-  /** 心跳超时处理 */
-  private onHeartbeatTimeout() {
-    this.activityTracker?.dispose()
-    this.activityTracker = null
-    // 判定连接已死，强制关闭并重连
-    this.ws?.close()
-    this.stopHeartbeat()
-
-    const agentStore = useAgentStore()
-    agentStore.setNetworkError('连接超时，正在重新连接...')
-  }
-
-  /** 调度自动重连 */
-  private scheduleReconnect() {
-    if (this.manualDisconnect) return
-    if (this.reconnectTimer) return
-
-    if (this.reconnectAttempts >= RECONNECT_CONFIG.maxAttempts) {
-      console.warn('[AgentBridge] 已达最大重试次数，停止重连')
-      const agentStore = useAgentStore()
-      const presenceStore = usePresenceStore()
-      agentStore.setConnectionStatus('disconnected')
-      presenceStore.setConnectionStatus('disconnected')
-      agentStore.setNetworkError('无法连接到服务器，请检查网络后手动重连')
-      return
-    }
-
-    const agentStore = useAgentStore()
-    const presenceStore = usePresenceStore()
-    agentStore.setConnectionStatus('reconnecting')
-    presenceStore.setConnectionStatus('reconnecting')
-
-    // 指数退避 + 抖动
-    const delay = Math.min(
-      this.reconnectDelay,
-      RECONNECT_CONFIG.maxDelay
-    )
-    const jitter = delay * RECONNECT_CONFIG.jitter * (Math.random() * 2 - 1)
-    const actualDelay = Math.round(delay + jitter)
-
-    console.log(
-      `[AgentBridge] 将在 ${actualDelay}ms 后尝试第 ${this.reconnectAttempts + 1} 次重连...`
-    )
-
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null
-      this.reconnectAttempts++
-      this.reconnectDelay *= RECONNECT_CONFIG.factor
-      this.connect()
-    }, actualDelay)
-  }
-
-  /** 清除所有定时器 */
-  private clearAllTimers() {
-    this.activityTracker?.dispose()
-    this.activityTracker = null
-    this.stopHeartbeat()
-    this.removeVisibilityListener()
-
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer)
-      this.reconnectTimer = null
     }
   }
 }

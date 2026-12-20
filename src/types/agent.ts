@@ -27,14 +27,14 @@
 
 import type { ScenePatch } from './scenePatch'
 import type { SceneSummary } from './scene'
-import type { PresenceUpdateResponse } from '../extensions/presence/types'
+import type { WebSocketConnectionStatus } from '../services/websocketConnection'
 import type { DesignDocument, ResolvedDesign } from './design'
 
 // 重新导出SceneSummary以便在protocol.ts中使用
 export type { SceneSummary }
 
 /** WebSocket 连接状态 */
-export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'reconnecting'
+export type ConnectionStatus = WebSocketConnectionStatus
 
 export type AgentProtocolVersion = '1.0'
 
@@ -72,7 +72,6 @@ export type AgentMessage =
   | PingMessage
   | PongMessage
   | NetworkErrorResponse
-  | PresenceUpdateResponse
 
 export interface UserMessageRequest extends AgentProtocolEnvelope {
   type: 'user_message'

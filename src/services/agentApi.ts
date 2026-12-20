@@ -1,9 +1,7 @@
 import { useAuthStore } from '../stores/authStore'
 import { HttpError, http } from './http'
 
-export const agentEnabled = import.meta.env.VITE_AGENT_ENABLED === undefined
-  ? import.meta.env.PROD
-  : import.meta.env.VITE_AGENT_ENABLED === 'true'
+export const agentEnabled = (import.meta.env.VITE_AGENT_ENABLED ?? 'true') === 'true'
 
 export async function fetchGeneratedBlueprint(path: string, requestId: string): Promise<unknown> {
   if (!path.startsWith('/api/scenes/')) throw new Error('蓝图文件地址无效')

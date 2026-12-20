@@ -53,7 +53,7 @@
           <h2>全站模型配置</h2>
           <p>管理模型供应商、接口地址、API Key 与思考预算。设置会应用到所有用户的新请求。</p>
           <button v-if="agentEnabled" ref="modelButton" class="admin-button primary" @click="modelVisible = true">打开 API 设置</button>
-          <p v-else>当前开发环境尚未接入 Agent。</p>
+          <p v-else>Agent 功能已关闭。</p>
         </div>
         <LLMConfigDialog v-if="modelVisible" :visible="modelVisible" @update:visible="updateModelVisibility" />
       </section>

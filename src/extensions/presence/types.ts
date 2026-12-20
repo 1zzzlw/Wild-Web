@@ -1,4 +1,6 @@
-export type PresenceConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'reconnecting'
+import type { WebSocketConnectionStatus } from '../../services/websocketConnection'
+
+export type PresenceConnectionStatus = WebSocketConnectionStatus
 
 export const PRESENCE_VISITOR_NAME_CHANGED_EVENT = 'wild:presence-visitor-name-changed'
 

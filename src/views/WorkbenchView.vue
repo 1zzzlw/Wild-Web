@@ -36,6 +36,7 @@ import { agentBridge } from '../agent/agentBridge'
 import LoginGate from '../components/auth/LoginGate.vue'
 import { useAuthStore } from '../stores/authStore'
 import { usePresenceStore } from '../extensions/presence/store'
+import { presenceConnection } from '../extensions/presence/connection'
 import { isGuestPanel, useUIStore, PANEL_SHORTCUTS } from '../stores/uiStore'
 import { useSceneStore } from '../stores/sceneStore'
 import { useHistoryStore } from '../stores/historyStore'
@@ -92,17 +93,31 @@ function enterEditor() {
     ui.panelOpen = wasOpen
   }
   scene.document = scene.createEmptyDocument()
+  const accountId = auth.user.id
+  presenceConnection.disconnect()
+  presenceConnection.connect()
   agentBridge.disconnect()
-  agentBridge.connect()
-  void workspace.restoreSessions()
+  if (auth.canEdit) agentBridge.connect()
+  void workspace.restoreSessions().catch(error => console.error('恢复会话失败', error)).then(() => {
+    if (!workbenchDisposed && auth.canEdit && auth.user?.id === accountId) agentBridge.connect()
+  })
 }
-watch(() => auth.user, user => {
+watch(() => auth.user, (user, previous) => {
   if (user) {
-    enterEditor()
+    if (editorReady.value && (user.id !== previous?.id || user.role !== previous?.role)) {
+      presence.setVisitorName(user.username)
+      presenceConnection.disconnect()
+      presenceConnection.connect()
+      agentBridge.disconnect()
+      if (auth.canEdit) agentBridge.connect()
+    } else {
+      enterEditor()
+    }
   } else if (editorReady.value) {
     editorReady.value = false
     agentBridge.disconnect()
-    agentBridge.connect()
+    presenceConnection.disconnect()
+    presenceConnection.connect()
   }
 }, { flush: 'sync' })
 watch(() => ui.viewportFocused, async focused => {
@@ -177,7 +192,7 @@ onMounted(async () => {
   await auth.restore()
   if (workbenchDisposed) return
   if (auth.user) enterEditor()
-  else agentBridge.connect()
+  else presenceConnection.connect()
 })
 onActivated(() => { workbenchActive = true; presence.workspaceActive = true })
 onDeactivated(() => {
@@ -192,6 +207,7 @@ onUnmounted(() => {
   workbenchDisposed = true
   presence.workspaceActive = false
   agentBridge.disconnect()
+  presenceConnection.disconnect()
   window.removeEventListener('keydown', handleKeydown)
   document.removeEventListener('fullscreenchange', syncFullscreen)
 })

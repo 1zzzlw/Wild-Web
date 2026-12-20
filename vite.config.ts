@@ -38,12 +38,21 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': {
-        target: 'http://111.228.4.38:7000',
+      '^/api/(designs|config/llm|rag/feedback)(/|$)': {
+        target: 'http://127.0.0.1:7002',
         changeOrigin: true,
       },
-      '/ws': {
-        target: 'ws://111.228.4.38:7001',
+      '/api': {
+        target: 'http://127.0.0.1:7000',
+        changeOrigin: true,
+      },
+      '/ws/presence': {
+        target: 'ws://127.0.0.1:7001',
+        ws: true,
+        changeOrigin: true,
+      },
+      '/ws/agent': {
+        target: 'ws://127.0.0.1:7002',
         ws: true,
         changeOrigin: true,
       },

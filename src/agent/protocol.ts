@@ -23,8 +23,9 @@
  */
 
 import type { UserMessageRequest, SceneSummary, BuildingDetailLevel } from '../types/agent'
+import { WEBSOCKET_PROTOCOL_VERSION } from '../services/websocketConnection'
 
-export const AGENT_PROTOCOL_VERSION = '1.0' as const
+export const AGENT_PROTOCOL_VERSION = WEBSOCKET_PROTOCOL_VERSION
 
 export function createUserMessageRequest(
   message: string,

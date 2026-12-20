@@ -172,7 +172,8 @@
         <el-switch :model-value="agentStore.proceduralMaterialsEnabled" size="small"
           :disabled="agentStore.isProcessing" @change="handleProceduralMaterialsChange" />
       </div>
-      <el-button v-if="agentStore.connectionStatus === 'disconnected'" text size="small" class="reconnect-btn"
+      <el-button v-if="agentEnabled && auth.canEdit && agentStore.connectionStatus === 'disconnected'"
+        text size="small" class="reconnect-btn"
         @click="handleReconnect">
         重新连接
       </el-button>
@@ -374,7 +375,7 @@ const hasRunningTurn = computed(() => Boolean(activeTurn.value))
 const canStop = computed(() => agentEnabled && Boolean(activeTurn.value && !activeTurn.value.stop_requested)
   && agentStore.connectionStatus === 'connected')
 const inputPlaceholder = computed(() => {
-  if (!agentEnabled) return '当前开发环境尚未接入 Agent'
+  if (!agentEnabled) return 'Agent 功能已关闭'
   return auth.hasQuota('ai') ? '输入您的建筑需求...' : '今日 AI 次数已用完，明日北京时间零点恢复'
 })
 
@@ -433,7 +434,7 @@ const canSend = computed(() =>
 )
 
 const sendButtonTitle = computed(() => {
-  if (!agentEnabled) return '当前开发环境尚未接入 Agent'
+  if (!agentEnabled) return 'Agent 功能已关闭'
   if (agentStore.connectionStatus !== 'connected') return '未连接到 Agent 服务'
   if (activeTurn.value?.stop_requested) return '正在停止并保存已有记录…'
   if (activeTurn.value) return '停止当前任务并保存已有记录'
@@ -479,6 +480,8 @@ const connectionIcon = computed(() => {
 const connectionStatusClass = computed(() => `status-${agentStore.connectionStatus}`)
 
 const connectionStatusText = computed(() => {
+  if (!agentEnabled) return 'Agent 功能已关闭'
+  if (!auth.canEdit) return '登录后可使用 Agent'
   switch (agentStore.connectionStatus) {
     case 'connecting': return '正在连接 Agent 服务...'
     case 'connected': return 'Agent 服务已连接'
