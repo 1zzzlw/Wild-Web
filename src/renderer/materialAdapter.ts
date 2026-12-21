@@ -24,6 +24,7 @@ import { applyRegisteredSurfaceMaterial } from './materialFeatures'
 import { applyAnimatedDiffuseMaterial } from './materialFeatures/animatedDiffuseMaterial'
 import { worldMaterialRuntime } from './worldMaterialRuntime'
 import { applyWaterSurfaceMaterial, isWaterMaterial } from './waterSurfaceMaterial'
+import { generateUuid } from '../utils/common'
 
 // 局部灯具在近场按有限尺寸发光体近似衰减，0.9 米外恢复原有距离衰减。
 const localLightShader = THREE.ShaderChunk.lights_pars_begin.replace(
@@ -458,8 +459,8 @@ export function getGlobalMaterialResourceStats(): GlobalMaterialResourceStats {
 }
 
 function cryptoRandomId(): string {
-  return typeof globalThis.crypto?.randomUUID === 'function'
-    ? globalThis.crypto.randomUUID()
+  return typeof globalThis.crypto?.getRandomValues === 'function'
+    ? generateUuid()
     : Math.random().toString(36).slice(2)
 }
 

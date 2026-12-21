@@ -9,7 +9,7 @@ import { useAgentStore } from './agentStore'
 import { useSceneStore } from './sceneStore'
 import { useHistoryStore } from './historyStore'
 import { useSelectionStore } from './selectionStore'
-import { deepClone } from '../utils/common'
+import { deepClone, generateUuid } from '../utils/common'
 import type { Blueprint } from '../types/blueprint'
 import { playUISound } from '../utils/uiSound'
 import { useAuthStore } from './authStore'
@@ -242,7 +242,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       const saved = await workspaceApi.syncBlueprintToBackend(
         blueprint as unknown as Record<string, unknown>, {
           sessionId, revision, baseRevision: doc.savedRevision ?? 0,
-          operationId: crypto.randomUUID(), label: imported ? '导入蓝图' : '保存蓝图', categoryId: imported?.categoryId,
+          operationId: generateUuid(), label: imported ? '导入蓝图' : '保存蓝图', categoryId: imported?.categoryId,
         },
       )
       if (useAuthStore().user?.id !== accountId) return false
