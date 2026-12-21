@@ -20,6 +20,8 @@ type BlueprintSaveTarget = {
 
 const turnSyncQueues = new Map<string, Promise<boolean>>()
 const messageSyncQueues = new Map<string, Promise<boolean>>()
+const BLUEPRINT_CACHE_MAX_ENTRIES = 3
+const BLUEPRINT_CACHE_MAX_CHARS = 32 * 1024 * 1024
 const blueprintCache = new Map<string, { etag: string; text: string }>()
 let blueprintCacheAccount = ''
 
@@ -136,11 +138,16 @@ async function loadSessionBlueprint(sessionId: string, signal?: AbortSignal, fil
       } : transfer)
     }
     blueprintCache.delete(cacheKey)
-    // 只保留最近三份小蓝图的正文和 ETag。
+    // 按总空间保留近期蓝图，单份大蓝图可以占用原本闲置的空间。
     const etag = reused ? cached?.etag : response.headers.etag
-    if (typeof etag === 'string' && etag && text.length <= 2 * 1024 * 1024) {
+    if (typeof etag === 'string' && etag && text.length <= BLUEPRINT_CACHE_MAX_CHARS) {
+      let cachedChars = [...blueprintCache.values()].reduce((total, entry) => total + entry.text.length, text.length)
+      for (const [url, entry] of blueprintCache) {
+        if (blueprintCache.size < BLUEPRINT_CACHE_MAX_ENTRIES && cachedChars <= BLUEPRINT_CACHE_MAX_CHARS) break
+        blueprintCache.delete(url)
+        cachedChars -= entry.text.length
+      }
       blueprintCache.set(cacheKey, { etag, text })
-      if (blueprintCache.size > 3) blueprintCache.delete(blueprintCache.keys().next().value!)
     }
     return blueprint
   } catch (error) {

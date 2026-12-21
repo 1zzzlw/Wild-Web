@@ -112,12 +112,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const current = () => sessionLoad === controller && !controller.signal.aborted
       && useAuthStore().user?.id === accountId
 
-    void workspaceApi.fetchSessionMessages(sessionId, controller.signal).then(messages => {
-      if (messages && current()) agent.mergeMessagesForSession(sessionId, messages)
-    })
-    void workspaceApi.fetchSessionTurns(sessionId, controller.signal).then(turns => {
-      if (turns && current()) agent.mergeTurnsForSession(sessionId, turns)
-    })
     try {
       const draft = await readLocalSceneDraft(draftKey(sessionId))
       if (!current()) return false
@@ -130,6 +124,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       }
       // 蓝图成功读取后才切换，读取失败时继续保留原会话和画布。
       agent.switchToSession(sessionId)
+      void workspaceApi.fetchSessionMessages(sessionId, controller.signal).then(messages => {
+        if (messages && current()) agent.mergeMessagesForSession(sessionId, messages)
+      })
+      void workspaceApi.fetchSessionTurns(sessionId, controller.signal).then(turns => {
+        if (turns && current()) agent.mergeTurnsForSession(sessionId, turns)
+      })
       useHistoryStore().clear()
       useSelectionStore().clearSelection()
       const source = blueprint as unknown as Blueprint | null
