@@ -7,15 +7,17 @@ import {
 } from '../worldEnvironmentRuntime'
 
 const SHADER_VERSION = 'default-surface-v7'
-const PATTERNS: Record<SurfacePattern, { code: number; color: number; roughness: number; relief: number }> = {
+const PATTERNS: Record<SurfacePattern, {
+  code: number; color: number; roughness: number; relief: number; tileSize?: [number, number]
+}> = {
   quartz: { code: 1, color: 0.2, roughness: 0.08, relief: 0.0003 },
-  planks: { code: 2, color: 0.38, roughness: 0.12, relief: 0.0015 },
+  planks: { code: 2, color: 0.38, roughness: 0.12, relief: 0.0015, tileSize: [2.16, 2.4] },
   plaster: { code: 3, color: 0.16, roughness: 0.12, relief: 0.0006 },
   concrete: { code: 4, color: 0.22, roughness: 0.2, relief: 0.001 },
   travertine: { code: 5, color: 0.32, roughness: 0.22, relief: 0.0016 },
   tiles: { code: 6, color: 0.7, roughness: 0.3, relief: 0.002 },
-  brushed: { code: 7, color: 0.09, roughness: 0.1, relief: 0.00004 },
-  linen: { code: 8, color: 0.25, roughness: 0.15, relief: 0.00035 },
+  brushed: { code: 7, color: 0.09, roughness: 0.1, relief: 0.00004, tileSize: [0.6, 0.6] },
+  linen: { code: 8, color: 0.25, roughness: 0.15, relief: 0.00035, tileSize: [0.6, 0.6] },
 }
 
 interface MutableShader {
@@ -24,11 +26,12 @@ interface MutableShader {
   fragmentShader: string
 }
 
-interface DefaultSurfaceParams {
+export interface DefaultSurfaceParams {
   family: SurfaceFamily
   familyCode: number
   patternCode: number
   uvScale: [number, number]
+  tileSize?: [number, number]
   seed: number
   scale: number
   colorVariation: number
@@ -116,9 +119,11 @@ export function applyDefaultSurfaceMaterial(
 export function installDefaultSurfaceShader(
   shader: MutableShader,
   params: DefaultSurfaceParams,
+  tilePeriod?: THREE.Vector2,
 ): void {
   const environment = getWorldEnvironmentUniforms()
   const rendering = getWorldRenderingUniforms()
+  if (tilePeriod) shader.uniforms.wildPatternPeriod = { value: tilePeriod }
   Object.assign(shader.uniforms, {
     wildSurfaceFamily: { value: params.familyCode },
     wildSurfacePattern: { value: params.patternCode },
@@ -367,7 +372,21 @@ vec3 wildPatternSurface(vec2 metric, float seed, int pattern) {
     surface = vec3(thread * 0.5, thread, -abs(thread) * 0.3);
   }
   return surface;
-}`,
+}
+${tilePeriod ? `
+uniform vec2 wildPatternPeriod;
+
+vec3 wildTilePattern(vec2 metric, float seed, int pattern) {
+  vec2 period = wildPatternPeriod;
+  // 在接缝附近过渡到相邻的样本，使颜色、粗糙度与凹凸连续。
+  vec2 weight = smoothstep(0.82 * period, period, metric);
+  vec3 base = wildPatternSurface(metric, seed, pattern);
+  vec3 left = wildPatternSurface(metric - vec2(period.x, 0.0), seed, pattern);
+  vec3 bottom = wildPatternSurface(metric - vec2(0.0, period.y), seed, pattern);
+  vec3 corner = wildPatternSurface(metric - period, seed, pattern);
+  return mix(mix(base, left, weight.x), mix(bottom, corner, weight.x), weight.y);
+}
+` : ''}`,
     )
     .replace(
       '#include <map_fragment>',
@@ -396,7 +415,7 @@ if (wildDefaultSurfaceAmount > 0.0 || wildWeatherAmount * (wildWorldSnow + wildW
   }
   if (wildSurfacePattern > 0) {
     vec2 metric = vWildPatternUv * wildPatternUvScale;
-    wildSpecialSurface = wildPatternSurface(metric, wildSurfaceSeed, wildSurfacePattern);
+    wildSpecialSurface = ${tilePeriod ? 'wildTilePattern' : 'wildPatternSurface'}(metric, wildSurfaceSeed, wildSurfacePattern);
     wildDefaultPattern = wildSpecialSurface.x;
   } else if (wildSurfaceFamily == 2) {
     float wildWoodWave = sin(
@@ -565,6 +584,7 @@ function createDefaultSurfaceParams(
     familyCode: FAMILY_CODE[family],
     patternCode,
     uvScale,
+    tileSize: pattern ? pattern.tileSize ?? [2.4, 2.4] : undefined,
     seed: hashString(materialSeed) % 65521,
     scale: base.scale,
     colorVariation: pattern?.color ?? base.color,

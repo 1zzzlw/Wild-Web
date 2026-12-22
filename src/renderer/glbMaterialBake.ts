@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { installDefaultSurfaceShader, type DefaultSurfaceParams } from './materialFeatures/defaultSurfaceMaterial'
+import { getWorldEnvironmentState, getWorldRenderingState } from './worldEnvironmentRuntime'
 
 export interface GlbMaterialBakeItem {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
@@ -24,10 +26,16 @@ interface AtlasTriangle {
   thirdX: number
 }
 
+interface SurfaceTile {
+  surface: DefaultSurfaceParams
+  period: THREE.Vector2
+}
+
 const PADDING = 3
 
 /** 复用原材质的 Shader，在独立 UV 图集中采样颜色、ORM 和切线法线。 */
 export function bakeGlbMaterials(items: GlbMaterialBakeItem[], renderer: THREE.WebGLRenderer) {
+  const maxAtlasSize = Math.min(2048, renderer.capabilities.maxTextureSize)
   const textures = new Set<THREE.Texture>()
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()
@@ -61,6 +69,71 @@ export function bakeGlbMaterials(items: GlbMaterialBakeItem[], renderer: THREE.W
   return { count, failures, dispose }
 
   function bakeGroup(source: THREE.MeshStandardMaterial, group: GlbMaterialBakeItem[]) {
+    const surface = source.userData.wildDefaultSurface as DefaultSurfaceParams | undefined
+    const { rain, snow, dust } = getWorldEnvironmentState()
+    const rendering = getWorldRenderingState()
+    const spatialWeather = surface && rendering.weatherEnabled && rendering.weatherQuality !== 'fallback'
+      && (rain * surface.rainStreakStrength > 0 || snow * surface.snowAdhesion > 0 || dust * surface.dustAdhesion > 0)
+    // 基于原有 UV 的规则图案可以共用一套高密度贴图。局部天气仍通过实际表面烘焙。
+    if (surface?.tileSize && !spatialWeather && group.every(item => item.mesh.geometry.getAttribute('uv'))) {
+      bakePattern(source, group, surface, surface.tileSize)
+      return
+    }
+
+    // 图集容得下的最小三角形数由像素边距决定。超过时分页，避免整类材质退回纯色。
+    const maxTriangles = Math.floor(maxAtlasSize / (PADDING * 2 + 1)) ** 2
+    let pageStart = 0
+    let triangles = 0
+    for (let i = 0; i < group.length; i++) {
+      const geometry = group[i]!.mesh.geometry
+      const count = Math.floor((geometry.index?.count ?? geometry.getAttribute('position').count) / 3)
+      if (i > pageStart && triangles + count > maxTriangles) {
+        bakeAtlas(source, group.slice(pageStart, i))
+        pageStart = i
+        triangles = 0
+      }
+      triangles += count
+    }
+    bakeAtlas(source, group.slice(pageStart))
+  }
+
+  function bakePattern(
+    source: THREE.MeshStandardMaterial,
+    group: GlbMaterialBakeItem[],
+    surface: DefaultSurfaceParams,
+    tileSize: [number, number],
+  ) {
+    const period = new THREE.Vector2(...tileSize)
+    const width = period.x / surface.uvScale[0]
+    const height = period.y / surface.uvScale[1]
+    const plane = new THREE.PlaneGeometry(width, height)
+    const uv = plane.getAttribute('uv')
+    plane.setAttribute('wildBakeUv', uv.clone())
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width, uv.getY(i) * height)
+
+    let maps: readonly THREE.CanvasTexture[]
+    try {
+      const size = Math.min(1024, maxAtlasSize)
+      const pixels = renderMaps(source, plane, size, false, { surface, period })
+      if (!pixels[2]![3] || !pixels[2]!.at(-1)) throw new Error('平铺贴图烘焙没有产生有效像素')
+      maps = createMaps(source, pixels, size, new THREE.Vector2(1 / width, 1 / height))
+    } finally {
+      plane.dispose()
+    }
+
+    const variants = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>()
+    for (const { mesh, tint } of group) {
+      const original = mesh.material
+      let result = variants.get(original)
+      if (!result) {
+        result = createBakedMaterial(original, maps, original.vertexColors, tint)
+        variants.set(original, result)
+      }
+      mesh.material = result
+    }
+  }
+
+  function bakeAtlas(source: THREE.MeshStandardMaterial, group: GlbMaterialBakeItem[]) {
     const count = group.reduce((sum, item) => sum + (item.mesh.geometry.index?.count
       ?? item.mesh.geometry.getAttribute('position').count), 0)
     const positions = new Float32Array(count * 3)
@@ -121,8 +194,7 @@ export function bakeGlbMaterials(items: GlbMaterialBakeItem[], renderer: THREE.W
       offset += position.count
     }
 
-    const maxSize = Math.min(2048, renderer.capabilities.maxTextureSize)
-    let size = Math.min(128, maxSize)
+    let size = Math.min(128, maxAtlasSize)
     const sorted = [...triangles].sort((a, b) => b.height - a.height)
     function pack(density: number, write = false): boolean {
       let x = 0, y = 0, rowHeight = 0
@@ -147,7 +219,7 @@ export function bakeGlbMaterials(items: GlbMaterialBakeItem[], renderer: THREE.W
       }
       return true
     }
-    while (size < maxSize && !pack(128)) size = Math.min(size * 2, maxSize)
+    while (size < maxAtlasSize && !pack(128)) size = Math.min(size * 2, maxAtlasSize)
     if (!pack(0)) throw new Error('材质表面过于复杂，超过 GLB 贴图烘焙容量')
     let low = 0, high = 128
     for (let i = 0; i < 18; i++) {
@@ -165,6 +237,25 @@ export function bakeGlbMaterials(items: GlbMaterialBakeItem[], renderer: THREE.W
     // 现有 PBR 通道可能选择 uv1/uv2；烘焙时保留它们原先共用 UV 的语义。
     geometry.setAttribute('uv1', geometry.getAttribute('uv'))
     geometry.setAttribute('uv2', geometry.getAttribute('uv'))
+    let maps: readonly THREE.CanvasTexture[]
+    try {
+      const pixels = renderMaps(source, geometry, size, source.vertexColors || group.some(item => !!item.tint))
+      dilateAtlas(pixels, size)
+      maps = createMaps(source, pixels, size)
+    } finally {
+      geometry.dispose()
+    }
+    const baked = createBakedMaterial(group[0]!.mesh.material, maps, false)
+    for (const item of group) item.mesh.material = baked
+  }
+
+  function renderMaps(
+    source: THREE.MeshStandardMaterial,
+    geometry: THREE.BufferGeometry,
+    size: number,
+    vertexColors: boolean,
+    tile?: SurfaceTile,
+  ): Uint8Array[] {
     const channel = { value: 0 }
     const cleanSource = Object.create(source) as THREE.MeshStandardMaterial
     cleanSource.userData = {}
@@ -172,7 +263,7 @@ export function bakeGlbMaterials(items: GlbMaterialBakeItem[], renderer: THREE.W
       ? new THREE.MeshPhysicalMaterial().copy(cleanSource as THREE.MeshPhysicalMaterial)
       : new THREE.MeshStandardMaterial().copy(cleanSource)
     material.side = THREE.DoubleSide
-    material.vertexColors = source.vertexColors || group.some(item => !!item.tint)
+    material.vertexColors = vertexColors
     material.transparent = false
     material.blending = THREE.NoBlending
     material.depthTest = false
@@ -181,7 +272,8 @@ export function bakeGlbMaterials(items: GlbMaterialBakeItem[], renderer: THREE.W
     material.clippingPlanes = []
     material.toneMapped = false
     material.onBeforeCompile = (shader, gl) => {
-      source.onBeforeCompile(shader, gl)
+      if (tile) installDefaultSurfaceShader(shader, tile.surface, tile.period)
+      else source.onBeforeCompile(shader, gl)
       shader.uniforms.wildBakeChannel = channel
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 wildBakeUv; varying vec2 vWildBakeUv;')
@@ -213,7 +305,7 @@ if (wildBakeChannel == 0) {
 }
 return;`)
     }
-    material.customProgramCacheKey = () => `wild-glb-bake-v1:${source.customProgramCacheKey()}`
+    material.customProgramCacheKey = () => `wild-glb-bake-v2:${tile ? 'tile' : 'atlas'}:${source.customProgramCacheKey()}`
     const scene = new THREE.Scene()
     const mesh = new THREE.Mesh(geometry, material)
     mesh.frustumCulled = false
@@ -251,10 +343,14 @@ return;`)
       renderer.autoClear = previous.autoClear
       target.dispose()
       material.dispose()
-      geometry.dispose()
     }
-    dilateAtlas(pixels, size)
-    const maps = pixels.map((data, index) => {
+    return pixels
+  }
+
+  function createMaps(
+    source: THREE.MeshStandardMaterial, pixels: Uint8Array[], size: number, repeat?: THREE.Vector2,
+  ): THREE.CanvasTexture[] {
+    return pixels.map((data, index) => {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = size
       canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), size, size), 0, 0)
@@ -262,15 +358,27 @@ return;`)
       texture.name = `${source.name || 'surface'}-${['color', 'orm', 'normal'][index]}`
       texture.flipY = false
       texture.colorSpace = index === 0 ? THREE.SRGBColorSpace : THREE.NoColorSpace
+      if (repeat) {
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+        texture.repeat.copy(repeat)
+      }
       textures.add(texture)
       return texture
     })
-    const baked = group[0]!.mesh.material.clone()
+  }
+
+  function createBakedMaterial(
+    original: THREE.MeshStandardMaterial,
+    maps: readonly THREE.CanvasTexture[],
+    vertexColors: boolean,
+    tint?: THREE.Color,
+  ): THREE.MeshStandardMaterial {
+    const baked = original.clone()
     materials.add(baked)
-    baked.color.set(0xffffff)
+    baked.color.set(tint ?? 0xffffff)
     baked.map = maps[0]!
     baked.alphaMap = null
-    baked.vertexColors = false
+    baked.vertexColors = vertexColors
     baked.roughness = 1
     baked.metalness = 1
     baked.roughnessMap = baked.metalnessMap = baked.aoMap = maps[1]!
@@ -279,7 +387,7 @@ return;`)
     baked.normalScale.set(1, 1)
     baked.normalMapType = THREE.TangentSpaceNormalMap
     baked.bumpMap = null
-    for (const item of group) item.mesh.material = baked
+    return baked
   }
 }
 

@@ -1,0 +1,316 @@
+{
+  "meta": {
+    "version": "1.0",
+    "type": "building",
+    "name": "两层学习屋",
+    "style": "现代双坡小屋"
+  },
+  "geometry": {
+    "elements": [
+      {
+        "type": "floor",
+        "id": "entry-platform",
+        "from": [0.28, 0, -1.28],
+        "to": [2.72, 0, 0],
+        "thickness": 0.18,
+        "material": "concrete"
+      },
+      {
+        "type": "floor",
+        "id": "floor-ground",
+        "from": [0, 0, 0],
+        "to": [6.4, 0, 6.4],
+        "thickness": 0.18,
+        "material": "concrete"
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-front",
+        "from": [0.1, 0.18, 0.1],
+        "to": [6.3, 3.02, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-east",
+        "from": [6.3, 0.18, 0.1],
+        "to": [6.3, 3.02, 6.3],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-rear",
+        "from": [6.3, 0.18, 6.3],
+        "to": [0.1, 3.02, 6.3],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-west",
+        "from": [0.1, 0.18, 6.3],
+        "to": [0.1, 3.02, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+
+      {
+        "type": "floor",
+        "id": "floor-upper",
+        "shape": "polygon",
+        "from": [0, 3.02, 0],
+        "to": [6.4, 3.02, 6.4],
+        "thickness": 0.22,
+        "polygon": [[0, 0], [6.4, 0], [6.4, 6.4], [0, 6.4]],
+        "holes": [
+          [[4.42, 1.02], [5.58, 1.02], [5.58, 5.34], [4.42, 5.34]]
+        ],
+        "material": "concrete"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-front",
+        "from": [0.1, 3.24, 0.1],
+        "to": [6.3, 6.12, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-east",
+        "from": [6.3, 3.24, 0.1],
+        "to": [6.3, 6.12, 6.3],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-rear",
+        "from": [6.3, 3.24, 6.3],
+        "to": [0.1, 6.12, 6.3],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-west",
+        "from": [0.1, 3.24, 6.3],
+        "to": [0.1, 6.12, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "roof",
+        "id": "main-roof",
+        "roofType": "gable",
+        "ridgeAxis": "z",
+        "position": [3.2, 6.12, 3.2],
+        "span": 7.08,
+        "depth": 7.12,
+        "height": 1.35,
+        "thickness": 0.18,
+        "material": "roof-slate"
+      },
+
+      {
+        "type": "stair",
+        "id": "stair-to-upper",
+        "from": [5, 0.18, 1.02],
+        "to": [5, 3.24, 5.34],
+        "width": 1.04,
+        "stepCount": 18,
+        "stepDepth": 0.24,
+        "stepHeight": 0.17,
+        "handrailHeight": 0.9,
+        "handrailMaterial": "dark-metal",
+        "stringerDepth": 0.15,
+        "stringerMaterial": "dark-metal",
+        "material": "oak"
+      },
+      {
+        "type": "primitive",
+        "id": "entry-canopy",
+        "shape": "box",
+        "position": [1.5, 2.65, -0.49],
+        "dimensions": [2.48, 0.15, 1.04],
+        "material": "dark-metal"
+      }
+    ],
+    "components": [
+      {
+        "type": "door",
+        "id": "entry-door",
+        "parentWall": "ground-wall-front",
+        "from": [0.85, 0.18, 0],
+        "width": 1.1,
+        "height": 2.24,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "window",
+        "id": "ground-window-front",
+        "parentWall": "ground-wall-front",
+        "from": [3.55, 0.91, 0],
+        "width": 1.7,
+        "height": 1.42,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "ground-window-west",
+        "parentWall": "ground-wall-west",
+        "from": [2.15, 0.91, 0],
+        "width": 1.65,
+        "height": 1.42,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "ground-window-rear",
+        "parentWall": "ground-wall-rear",
+        "from": [2.25, 0.91, 0],
+        "width": 1.7,
+        "height": 1.42,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "upper-window-front-left",
+        "parentWall": "upper-wall-front",
+        "from": [0.7, 4.05, 0],
+        "width": 1.4,
+        "height": 1.48,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "upper-window-front-right",
+        "parentWall": "upper-wall-front",
+        "from": [3.55, 4.05, 0],
+        "width": 1.7,
+        "height": 1.48,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "upper-window-west",
+        "parentWall": "upper-wall-west",
+        "from": [2.15, 4.05, 0],
+        "width": 1.65,
+        "height": 1.48,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "upper-window-rear",
+        "parentWall": "upper-wall-rear",
+        "from": [2.25, 4.05, 0],
+        "width": 1.7,
+        "height": 1.48,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "railing",
+        "id": "stairwell-guard",
+        "parentFloor": "floor-upper",
+        "path": [[4.38, 0, 5.34], [4.38, 0, 0.98], [5.62, 0, 0.98], [5.62, 0, 5.34]],
+        "height": 1.02,
+        "postSpacing": 0.93,
+        "postRadius": 0.023,
+        "railRadius": 0.025,
+        "infillType": "bars",
+        "barSpacing": 0.105,
+        "material": "dark-metal"
+      }
+    ],
+    "templates": {
+      "oak-slat": {
+        "type": "primitive",
+        "id": "oak-slat-template",
+        "shape": "box",
+        "position": [0, 0, 0],
+        "dimensions": [0.09, 1.58, 0.13],
+        "material": "oak"
+      }
+    },
+    "instances": [
+      {
+        "id": "facade-slat-01",
+        "ref": "oak-slat",
+        "position": [2.85, 4.79, -0.055]
+      },
+      {
+        "id": "facade-slat-02",
+        "ref": "oak-slat",
+        "position": [3.06, 4.79, -0.055]
+      },
+      {
+        "id": "facade-slat-03",
+        "ref": "oak-slat",
+        "position": [3.27, 4.79, -0.055]
+      },
+      {
+        "id": "facade-slat-04",
+        "ref": "oak-slat",
+        "position": [3.48, 4.79, -0.055]
+      }
+    ]
+  },
+  "materials": {
+    "plaster": {
+      "baseColor": [0.85, 0.81, 0.72],
+      "roughness": 0.84,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "concrete": {
+      "baseColor": [0.5, 0.49, 0.46],
+      "roughness": 0.88,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon",
+      "surfacePattern": "concrete"
+    },
+    "roof-slate": {
+      "baseColor": [0.22, 0.25, 0.28],
+      "roughness": 0.72,
+      "metallic": 0.06,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "dark-metal": {
+      "baseColor": [0.14, 0.16, 0.17],
+      "roughness": 0.43,
+      "metallic": 0.42,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "oak": {
+      "baseColor": [0.62, 0.4, 0.22],
+      "roughness": 0.65,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "clear-glass": {
+      "baseColor": [0.75, 0.86, 0.9],
+      "roughness": 0.09,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon",
+      "materialClass": "glass",
+      "transmission": 0.9
+    }
+  }
+}

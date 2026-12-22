@@ -57,6 +57,10 @@ function applyPlantCoverLod(mesh: THREE.Mesh, lod: MeshData['plantCoverLod']): v
   }
 }
 
+function castsSurfaceShadow(material: THREE.Material): boolean {
+  return material.opacity > 0 && !(material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0)
+}
+
 /**
  * 将 wild-core 的 MeshData 转换为 Three.js Mesh
  * 
@@ -118,7 +122,7 @@ function createMeshFromMeshData(
   mesh.scale.set(scale[0], scale[1], scale[2])
 
   // 5. 设置阴影
-  mesh.castShadow = !(material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0)
+  mesh.castShadow = castsSurfaceShadow(material)
   mesh.receiveShadow = true
 
   // 6. 存储元数据
@@ -385,7 +389,7 @@ function createInstancedMesh(
     ? materialCache.getOrCreate(first.meshData.materialRef, params, !!first.meshData.vertexColors)
     : new THREE.MeshStandardMaterial({ color: 0x808080 })
   const instanced = createInstanceBatch(entries, material)
-  instanced.castShadow = !(material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0)
+  instanced.castShadow = castsSurfaceShadow(material)
   instanced.receiveShadow = true
   instanced.name = `Instanced:${first.meshData.materialRef}`
   instanced.userData.materialRef = first.meshData.materialRef

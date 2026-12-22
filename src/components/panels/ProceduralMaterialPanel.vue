@@ -1,12 +1,6 @@
 <template>
   <details class="procedural-panel">
-    <summary>
-      <span>
-        <strong>无图片程序化材质</strong>
-        <small>砖缝、凹凸、风化与盐碱由 Shader 实时生成</small>
-      </span>
-      <span class="summary-arrow">⌄</span>
-    </summary>
+    <summary>程序化材质与我的收藏</summary>
 
     <div class="panel-body">
       <section>
@@ -59,15 +53,9 @@
           <label><span>随机种子</span><input v-model.number="form.seed" type="number" min="0" max="2147483647" step="1" /></label>
         </div>
 
-        <div class="slider-list">
-          <label><span>砖色离散 <b>{{ percent(form.colorVariation) }}</b></span><input v-model.number="form.colorVariation" type="range" min="0" max="1" step="0.01" /></label>
-          <label><span>粗糙度离散 <b>{{ percent(form.roughnessVariation) }}</b></span><input v-model.number="form.roughnessVariation" type="range" min="0" max="1" step="0.01" /></label>
-          <label><span>边缘磨损 <b>{{ percent(form.edgeWear) }}</b></span><input v-model.number="form.edgeWear" type="range" min="0" max="1" step="0.01" /></label>
-          <label><span>整体风化 <b>{{ percent(form.weatherAmount) }}</b></span><input v-model.number="form.weatherAmount" type="range" min="0" max="1" step="0.01" /></label>
-          <label><span>盐碱泛白 <b>{{ percent(form.efflorescence) }}</b></span><input v-model.number="form.efflorescence" type="range" min="0" max="1" step="0.01" /></label>
-          <label><span>雨痕 <b>{{ percent(form.streaks) }}</b></span><input v-model.number="form.streaks" type="range" min="0" max="1" step="0.01" /></label>
-          <label><span>墙根受潮 <b>{{ percent(form.baseDampness) }}</b></span><input v-model.number="form.baseDampness" type="range" min="0" max="1" step="0.01" /></label>
-        </div>
+        <InspectorSlider v-for="(label, key) in variations" :key="key" :label="label"
+          :value="Math.round(form[key] * 100)" :max="100" :step="1" unit="%"
+          @change="form[key] = $event / 100" />
 
         <label class="wide-field">
           <span>风化尺度</span>
@@ -86,6 +74,7 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import InspectorSlider from './InspectorSlider.vue'
 import { useSceneStore } from '../../stores/sceneStore'
 import { useSelectionStore } from '../../stores/selectionStore'
 import type { MaterialDef } from '../../types/blueprint'
@@ -97,6 +86,15 @@ import {
 } from '../../wild/proceduralMaterialPresets'
 
 const STORAGE_KEY = 'wild.procedural-material-library.v1'
+const variations = {
+  colorVariation: '砖色离散',
+  roughnessVariation: '粗糙度离散',
+  edgeWear: '边缘磨损',
+  weatherAmount: '整体风化',
+  efflorescence: '盐碱泛白',
+  streaks: '雨痕',
+  baseDampness: '墙根受潮',
+}
 
 interface SavedMaterial {
   materialName: string
@@ -135,10 +133,6 @@ onMounted(() => {
   const preset = PROCEDURAL_BRICK_PRESETS[0]
   if (preset) loadMaterial(preset.material, preset.id)
 })
-
-function percent(value: number): string {
-  return `${Math.round(value * 100)}%`
-}
 
 function colorToHex(color: [number, number, number] | undefined, fallback: string): string {
   if (!color) return fallback
@@ -308,34 +302,18 @@ function swatchStyle(material: MaterialDef): Record<string, string> {
 
 <style scoped>
 .procedural-panel {
-  margin: 0 0 12px;
-  border: 1px solid var(--studio-orange);
+  border: 1px solid var(--studio-border);
   border-radius: 10px;
-  background: linear-gradient(145deg, rgba(166, 78, 60, 0.08), var(--studio-surface));
+  background: var(--studio-surface);
   color: var(--studio-text);
 }
 
-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-summary::-webkit-details-marker { display: none; }
-summary > span:first-child { display: grid; gap: 3px; }
-summary strong { font-size: 13px; font-weight: 650; color: var(--studio-orange); }
-summary small, .preset-card small { color: var(--studio-muted); font-size: 11px; line-height: 1.35; }
-.summary-arrow { color: var(--studio-danger); transition: transform 160ms ease; }
-.procedural-panel[open] .summary-arrow { transform: rotate(180deg); }
+summary { padding: 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.preset-card small { color: var(--studio-muted); line-height: 1.4; }
 
 .panel-body { padding: 0 12px 12px; border-top: 1px solid var(--studio-border); }
 section { padding-top: 12px; }
-.section-title { margin-bottom: 8px; color: var(--studio-muted); font-size: 11px; font-weight: 650; letter-spacing: .04em; }
+.section-title { margin-bottom: 8px; color: var(--studio-muted); font-size: 12px; font-weight: 650; letter-spacing: .04em; }
 .preset-grid { display: grid; gap: 7px; }
 .preset-card, .saved-load {
   display: flex;
@@ -351,7 +329,7 @@ section { padding-top: 12px; }
 }
 .preset-card { padding: 8px; }
 .preset-card > span:last-child { display: grid; gap: 2px; }
-.preset-card:hover, .saved-load:hover { border-color: var(--studio-orange); background: rgba(166, 78, 60, 0.08); }
+.preset-card:hover, .saved-load:hover { border-color: var(--studio-accent); background: var(--studio-hover); }
 .preset-swatch { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(41, 76, 61, 0.12); }
 
 .saved-list { display: grid; gap: 5px; }
@@ -364,9 +342,8 @@ section { padding-top: 12px; }
 
 .form-section { display: grid; gap: 9px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-label { display: grid; gap: 4px; min-width: 0; color: var(--studio-muted); font-size: 11px; }
+label { display: grid; gap: 4px; min-width: 0; color: var(--studio-muted); font-size: 12px; }
 label > span { display: flex; justify-content: space-between; gap: 8px; }
-label b { color: var(--studio-orange); font-weight: 500; }
 input, select {
   min-width: 0;
   height: 28px;
@@ -379,27 +356,25 @@ input, select {
   padding: 0 7px;
   font: inherit;
 }
-input:focus, select:focus { border-color: var(--studio-orange); }
+input:focus, select:focus { border-color: var(--studio-accent); }
 input[type='color'] { width: 100%; padding: 2px 4px; cursor: pointer; }
-input[type='range'] { width: 100%; height: 16px; padding: 0; accent-color: var(--studio-danger); }
 .wide-field { grid-column: 1 / -1; }
-.slider-list { display: grid; gap: 6px; margin-top: 2px; }
-.feedback { margin: 10px 0 0; padding: 7px 9px; border-radius: 6px; font-size: 11px; line-height: 1.4; }
+.feedback { margin: 10px 0 0; padding: 7px 9px; border-radius: 6px; font-size: 12px; line-height: 1.4; }
 .feedback.success { color: var(--studio-accent); background: var(--studio-hover); }
 .feedback.error { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
 .apply-button {
   width: 100%;
   margin-top: 10px;
   padding: 8px 10px;
-  border: 1px solid var(--studio-orange);
+  border: 1px solid var(--studio-accent);
   border-radius: 7px;
-  background: linear-gradient(180deg, rgba(166, 78, 60, 0.08), rgba(166, 78, 60, 0.08));
-  color: var(--studio-text);
+  background: var(--studio-accent);
+  color: var(--studio-surface);
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
 }
 .apply-button:hover:not(:disabled) { filter: brightness(1.1); }
 .apply-button:disabled { opacity: .55; cursor: wait; }
-.footnote { margin: 7px 2px 0; color: var(--studio-muted); font-size: 10px; line-height: 1.45; }
+.footnote { margin: 7px 2px 0; color: var(--studio-muted); font-size: 12px; line-height: 1.45; }
 </style>

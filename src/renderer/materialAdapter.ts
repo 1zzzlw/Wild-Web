@@ -19,7 +19,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import type { EmbeddedImageData, TextureImageData } from '../types/blueprint'
 import type { ProceduralMaterial } from 'wild-core/types'
 import type { RenderMaterialDescriptor } from 'wild-core/materials'
-import { recordTextureLoad } from './textureLoadMonitor'
+import { recordTextureLoad, trackTextureLoad } from './textureLoadMonitor'
 import { applyRegisteredSurfaceMaterial } from './materialFeatures'
 import { applyAnimatedDiffuseMaterial } from './materialFeatures/animatedDiffuseMaterial'
 import { worldMaterialRuntime } from './worldMaterialRuntime'
@@ -479,49 +479,44 @@ function createTexture(
   const url = image.encoding === 'url'
     ? worldMaterialRuntime.resolvePackageUri(image.uri) || image.uri
     : `data:${image.mimeType};base64,${image.data}`
-  if (image.encoding === 'url') recordTextureLoad(stableUrl!, channel, 'loading')
+  if (stableUrl !== undefined) recordTextureLoad(stableUrl, channel, 'loading')
+  let resolveLoad!: () => void
+  const settled = new Promise<void>(resolve => { resolveLoad = resolve })
+  const finishLoad = (state: 'loaded' | 'error', detail?: string) => {
+    resolveLoad()
+    if (stableUrl !== undefined) recordTextureLoad(stableUrl, channel, state, detail)
+    requestMaterialRender()
+  }
   if (image.mimeType === 'image/ktx2') {
     const placeholder = new THREE.CompressedTexture([], 1, 1, THREE.RGBA_S3TC_DXT5_Format)
     configureTextureSampling(placeholder, isColorTexture, uvScale)
     if (!ktx2Loader) {
-      if (image.encoding === 'url') recordTextureLoad(stableUrl!, channel, 'error', 'KTX2 转码器尚未初始化')
+      finishLoad('error', 'KTX2 转码器尚未初始化')
       return placeholder
     }
+    trackTextureLoad(placeholder, settled)
     ktx2Loader.load(
       url,
       loaded => {
         placeholder.copy(loaded)
         configureTextureSampling(placeholder, isColorTexture, uvScale)
         placeholder.needsUpdate = true
-        if (image.encoding === 'url') recordTextureLoad(stableUrl!, channel, 'loaded')
-        requestMaterialRender()
+        finishLoad('loaded')
       },
       undefined,
       error => {
-        if (image.encoding === 'url') {
-          const detail = error instanceof Error ? error.message : 'KTX2 解码失败'
-          recordTextureLoad(stableUrl!, channel, 'error', detail)
-        }
-        requestMaterialRender()
+        finishLoad('error', error instanceof Error ? error.message : 'KTX2 解码失败')
       },
     )
     return placeholder
   }
   const texture = new THREE.TextureLoader().load(
     url,
-    () => {
-      if (image.encoding === 'url') recordTextureLoad(stableUrl!, channel, 'loaded')
-      requestMaterialRender()
-    },
+    () => finishLoad('loaded'),
     undefined,
-    error => {
-      if (image.encoding === 'url') {
-        const detail = error instanceof Error ? error.message : 'HTTP 或图片解码失败'
-        recordTextureLoad(stableUrl!, channel, 'error', detail)
-      }
-      requestMaterialRender()
-    },
+    error => finishLoad('error', error instanceof Error ? error.message : 'HTTP 或图片解码失败'),
   )
+  trackTextureLoad(texture, settled)
   configureTextureSampling(texture, isColorTexture, uvScale)
   return texture
 }

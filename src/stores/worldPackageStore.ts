@@ -140,9 +140,15 @@ export const useWorldPackageStore = defineStore('worldPackages', () => {
     safeStorageSet(ENVIRONMENT_KEY, JSON.stringify(environment.value))
   }
 
+  // 材质和天气质量由当前视口档位和光影包决定，调节曝光时不应把它们固化到偏好里。
+  function renderingPreferences(settings: Partial<WorldRenderingState>) {
+    const { surfaceQuality, weatherQuality, ...preferences } = settings
+    return preferences
+  }
+
   function setRendering(patch: Partial<WorldRenderingState>): void {
     rendering.value = { ...updateWorldRenderingState(patch) }
-    safeStorageSet(RENDERING_KEY, JSON.stringify(rendering.value))
+    safeStorageSet(RENDERING_KEY, JSON.stringify(renderingPreferences(rendering.value)))
   }
 
   async function decodeAndRegister(
@@ -263,7 +269,7 @@ export const useWorldPackageStore = defineStore('worldPackages', () => {
     const savedEnvironment = safeJson(safeStorageGet(ENVIRONMENT_KEY))
     if (savedEnvironment) setEnvironment(savedEnvironment as Partial<WorldEnvironmentState>)
     const savedRendering = safeJson(safeStorageGet(RENDERING_KEY))
-    if (savedRendering) setRendering(savedRendering as Partial<WorldRenderingState>)
+    if (savedRendering) setRendering(renderingPreferences(savedRendering as Partial<WorldRenderingState>))
   }
 
   return {

@@ -1,4 +1,5 @@
 import type { SurfaceQuality } from 'wild-core/materials'
+import { getWorldRenderingState, subscribeWorldRendering } from './worldEnvironmentRuntime'
 
 /**
  * 视口级环境效果开关运行时。
@@ -75,16 +76,35 @@ export function getWorldEffectState(): Readonly<WorldEffectState> {
   return state
 }
 
+/** 总开关只暂停效果，保留用户逐项选择。 */
+export function getActiveWorldEffects(): Readonly<WorldEffectState> {
+  return getWorldRenderingState().weatherEnabled ? state : DEFAULT_EFFECT_STATE
+}
+
+function syncEffectUniforms(): void {
+  const active = getActiveWorldEffects()
+  for (const key of WORLD_EFFECT_ORDER) uniforms[key].value = active[key] ? 1 : 0
+}
+
+subscribeWorldRendering(syncEffectUniforms)
+
 export function updateWorldEffectState(patch: Partial<WorldEffectState>): Readonly<WorldEffectState> {
+  if (patch.puddles === false) {
+    patch = { ...patch, ripples: false, reflections: false }
+  } else if (patch.ripples || patch.reflections) {
+    patch = { ...patch, puddles: true }
+  }
   let changed = false
   for (const key of WORLD_EFFECT_ORDER) {
     const next = patch[key]
     if (typeof next !== 'boolean' || state[key] === next) continue
     state[key] = next
-    uniforms[key].value = next ? 1 : 0
     changed = true
   }
-  if (changed) listeners.forEach(listener => listener(state))
+  if (changed) {
+    syncEffectUniforms()
+    listeners.forEach(listener => listener(state))
+  }
   return state
 }
 

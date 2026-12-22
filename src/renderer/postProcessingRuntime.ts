@@ -77,14 +77,11 @@ export class WorldPostProcessingRuntime {
     this.composer.renderTarget2.depthBuffer = false
     this.composer.addPass(new RenderPass(scene, camera))
 
-    // SSAO：核半径从 4 提到 6，补偿内部 RT 减半后的采样密度（否则接触阴影会变得又紧又闪）。
-    // r160 比较的是按相机近远面归一化的线性深度差。
+    // SSAO 的采样半径是世界单位，调整缓冲分辨率不改变接触阴影的物理范围。
     this.ssao = new SSAOPass(scene, camera)
-    this.ssao.kernelRadius = options.kernelRadius ?? 6
-    this.ssao.minDistance = options.minDistance ?? 0.002
-    this.ssao.maxDistance = options.maxDistance ?? 0.3
+    this.ssao.kernelRadius = options.kernelRadius ?? 0.42
     this.scaleSsao(this.ssao)
-    this.configureOcclusion(this.ssao)
+    this.configureOcclusion(this.ssao, options)
     this.composer.addPass(this.ssao)
 
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.2, 0.35, 1.05)
@@ -145,7 +142,11 @@ export class WorldPostProcessingRuntime {
       pass.blendIntensity = 0.8
       this.configureOcclusion(pass)
       const setSize = pass.setSize.bind(pass)
-      pass.setSize = (width, height) => setSize(Math.max(1, Math.round(width * 0.75)), Math.max(1, Math.round(height * 0.75)))
+      pass.setSize = (width, height) => {
+        // 精细档优先保留窗框、栏杆等细小接缝。超过 1080p 后逐步回到原来的 75% 比例。
+        const scale = THREE.MathUtils.clamp(Math.sqrt((1920 * 1080) / Math.max(1, width * height)), 0.75, 1)
+        setSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)))
+      }
       this.gtao = pass
       this.composer.insertPass(pass, 2)
     }
@@ -251,7 +252,7 @@ export class WorldPostProcessingRuntime {
       )
   }
 
-  private configureOcclusion(pass: SSAOPass | GTAOPass): void {
+  private configureOcclusion(pass: SSAOPass | GTAOPass, options: SsaoKernelOptions = {}): void {
     // 法线目标保留深度，遮蔽与降噪均为全屏采样。
     const targets = pass instanceof SSAOPass
       ? [pass.ssaoRenderTarget, pass.blurRenderTarget]
@@ -282,6 +283,10 @@ export class WorldPostProcessingRuntime {
       // r160 的 SSAO 只在构造或 resize 时拷贝投影。取景、漫游和切换机位也会改变它。
       const camera = pass.camera
       if (pass instanceof SSAOPass && camera instanceof THREE.PerspectiveCamera) {
+        // r160 的深度差已按远近裁面归一化。默认只计入 1–65 cm 的遮蔽，显式参数保持原单位。
+        const depthRange = Math.max(1e-6, camera.far - camera.near)
+        pass.minDistance = options.minDistance ?? 0.01 / depthRange
+        pass.maxDistance = options.maxDistance ?? 0.65 / depthRange
         const uniforms = pass.ssaoMaterial.uniforms
         uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix)
         uniforms.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse)

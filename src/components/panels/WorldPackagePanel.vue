@@ -2,9 +2,9 @@
   <section class="world-package-panel">
     <div class="section-heading">
       <div>
-        <strong>{{ mode === 'material' ? '世界材质包' : '世界光影与天气' }}</strong>
+        <strong>{{ mode === 'material' ? '世界材质包' : '世界光影包' }}</strong>
         <p v-if="mode === 'material'">导入 .wildmat 后，可将 PBR 材质应用到当前选中的构件。</p>
-        <p v-else>导入 .wildlook 后需手动启用；天气参数作用于整个世界。</p>
+        <p v-else>导入后，点击启用即可预览。</p>
       </div>
       <el-button size="small" :loading="worldStore.loading" @click="openPackageFile">
         导入 {{ packageExtension }}
@@ -18,76 +18,15 @@
       />
     </div>
 
-    <div class="runtime-grid single">
-      <label v-if="mode === 'material'">
-        <span>默认表面 Shader</span>
-        <el-switch
-          :model-value="worldStore.rendering.surfaceEnabled"
-          @change="toggleSurface"
-        />
-      </label>
-      <label v-else>
-        <span>全局天气效果</span>
-        <el-switch
-          :model-value="worldStore.rendering.weatherEnabled"
-          @change="toggleWeather"
-        />
+    <div v-if="mode === 'material'" class="runtime-grid">
+      <label>
+        <span>默认表面细节</span>
+        <el-switch aria-label="默认表面细节" :model-value="worldStore.rendering.surfaceEnabled" @change="toggleSurface" />
       </label>
     </div>
 
-    <section v-if="mode === 'look'" class="weather-panel">
-      <div class="weather-heading">
-        <div>
-          <strong>全局环境天气</strong>
-          <p>作用于整个世界，不写入单栋建筑 Blueprint。</p>
-        </div>
-        <span>{{ activeWeatherPreset ? WORLD_WEATHER_PRESETS[activeWeatherPreset].label : '自定义' }}</span>
-      </div>
-      <div class="weather-presets">
-        <button
-          v-for="presetId in WORLD_WEATHER_PRESET_ORDER"
-          :key="presetId"
-          type="button"
-          :class="{ active: activeWeatherPreset === presetId }"
-          :title="WORLD_WEATHER_PRESETS[presetId].description"
-          :aria-pressed="activeWeatherPreset === presetId"
-          @click="applyWeatherPreset(presetId)"
-        >
-          <span aria-hidden="true">{{ WORLD_WEATHER_PRESETS[presetId].icon }}</span>
-          {{ WORLD_WEATHER_PRESETS[presetId].label }}
-        </button>
-      </div>
-      <details class="weather-settings">
-        <summary>高级参数微调</summary>
-        <label v-for="control in weatherControls" :key="control.key">
-          <span>{{ control.label }} · {{ worldStore.environment[control.key].toFixed(2) }}</span>
-          <el-slider
-            :model-value="worldStore.environment[control.key]"
-            :min="0"
-            :max="1"
-            :step="0.05"
-            @input="setWeather(control.key, $event)"
-          />
-        </label>
-      </details>
-      <div class="effect-heading">
-        <strong>环境渲染效果</strong>
-        <p>云层、积水、波纹、沙尘、体积雾与反射，默认关闭；开启时会自动提升对应天气参数，积水需展示模式或草地等环境。</p>
-      </div>
-      <div class="effect-grid">
-        <label v-for="effectId in effectOrder" :key="effectId">
-          <span class="effect-name">{{ effectLabels[effectId].icon }} {{ effectLabels[effectId].label }}</span>
-          <el-switch
-            size="small"
-            :model-value="effectState[effectId]"
-            @change="toggleEffect(effectId, $event)"
-          />
-        </label>
-      </div>
-    </section>
-
     <div v-if="message" :class="['package-message', messageType]">{{ message }}</div>
-    <div v-if="worldStore.error" class="package-message error">{{ worldStore.error }}</div>
+    <div v-if="worldStore.error && worldStore.error !== message" class="package-message error">{{ worldStore.error }}</div>
 
     <div v-if="mode === 'material'" class="package-group">
       <div class="group-title">材质包 · {{ worldStore.materialPackages.length }}</div>
@@ -152,33 +91,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, toRef } from 'vue'
+import { computed, onMounted, ref, toRef } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import type { MaterialDef, PBRTextureSetAsset, ReferencedImageData } from '../../types/blueprint'
-import type { WorldEnvironmentState, WildMaterialPackageManifest } from 'wild-core/materials'
+import type { WildMaterialPackageManifest } from 'wild-core/materials'
 import { useSceneStore } from '../../stores/sceneStore'
 import { useSelectionStore } from '../../stores/selectionStore'
 import { useWorldPackageStore } from '../../stores/worldPackageStore'
 import { createPatch } from '../../wild/scenePatch'
 import { createSelectedMaterialBindings } from '../../wild/materialBindings'
 import { createWorldPackageChannelUri } from '../../renderer/worldMaterialRuntime'
-import {
-  matchWorldWeatherPreset,
-  WORLD_WEATHER_PRESET_ORDER,
-  WORLD_WEATHER_PRESETS,
-  type WorldWeatherPresetId,
-} from '../../renderer/worldWeatherRuntime'
-import {
-  getWorldEffectState,
-  updateWorldEffectState,
-  WORLD_EFFECT_LABELS,
-  WORLD_EFFECT_ORDER,
-  type WorldEffectId,
-  type WorldEffectState,
-} from '../../renderer/worldEffectRuntime'
-
-type WeatherKey = 'rain' | 'wetness' | 'snow' | 'dust' | 'cloudCoverage' | 'fog' | 'wind'
-
 const props = withDefaults(defineProps<{ mode?: 'material' | 'look' }>(), {
   mode: 'material',
 })
@@ -191,19 +113,6 @@ const packageInput = ref<HTMLInputElement>()
 const message = ref('')
 const messageType = ref<'success' | 'error'>('success')
 const packageExtension = computed(() => mode.value === 'material' ? '.wildmat' : '.wildlook')
-const weatherControls: Array<{ key: WeatherKey; label: string }> = [
-  { key: 'rain', label: '降雨' },
-  { key: 'wetness', label: '表面湿润' },
-  { key: 'snow', label: '积雪' },
-  { key: 'dust', label: '积尘' },
-  { key: 'cloudCoverage', label: '云量' },
-  { key: 'fog', label: '雾强度' },
-  { key: 'wind', label: '风力' },
-]
-const activeWeatherPreset = computed(() => matchWorldWeatherPreset(worldStore.environment))
-const effectState = reactive<WorldEffectState>({ ...getWorldEffectState() })
-const effectOrder = WORLD_EFFECT_ORDER
-const effectLabels = WORLD_EFFECT_LABELS
 
 onMounted(() => void worldStore.initialize())
 
@@ -234,44 +143,8 @@ async function handlePackageFile(event: Event): Promise<void> {
   }
 }
 
-function setWeather(key: WeatherKey, value: number | number[]): void {
-  if (typeof value !== 'number') return
-  worldStore.setEnvironment({ [key]: value } as Partial<WorldEnvironmentState>)
-}
-
-function applyWeatherPreset(presetId: WorldWeatherPresetId): void {
-  worldStore.setEnvironment(WORLD_WEATHER_PRESETS[presetId].environment)
-}
-
 function toggleSurface(value: string | number | boolean): void {
   worldStore.setRendering({ surfaceEnabled: Boolean(value) })
-}
-
-function toggleWeather(value: string | number | boolean): void {
-  worldStore.setRendering({ weatherEnabled: Boolean(value) })
-}
-
-function toggleEffect(id: WorldEffectId, value: string | number | boolean): void {
-  const enabled = Boolean(value)
-  effectState[id] = enabled
-  updateWorldEffectState({ [id]: enabled })
-  // 开启效果时若对应天气参数过低，自动提升到可见水平，避免"开了开关却看不到"。
-  if (!enabled) return
-  const boost: Partial<WorldEnvironmentState> = {}
-  if (id === 'clouds' && worldStore.environment.cloudCoverage < 0.35) {
-    boost.cloudCoverage = 0.55
-  }
-  if (id === 'dustParticles' && worldStore.environment.dust < 0.35) {
-    boost.dust = 0.6
-  }
-  if (id === 'volumetricFog' && worldStore.environment.fog < 0.25) {
-    boost.fog = 0.5
-  }
-  if ((id === 'puddles' || id === 'ripples' || id === 'reflections') && worldStore.environment.rain < 0.3) {
-    boost.rain = 0.6
-    if (worldStore.environment.wetness < 0.3) boost.wetness = 0.6
-  }
-  if (Object.keys(boost).length) worldStore.setEnvironment(boost)
 }
 
 async function applyMaterialPackage(manifest: WildMaterialPackageManifest): Promise<void> {
@@ -320,7 +193,7 @@ async function activateLook(profileId: string): Promise<void> {
   try {
     await worldStore.activateLook(profileId)
     messageType.value = 'success'
-    message.value = `已启用光影包 ${profileId}，旧光影运行时资源已释放。`
+    message.value = `已启用 ${worldStore.lookProfiles.find(item => item.profileId === profileId)?.name || profileId}`
   } catch {
     messageType.value = 'error'
     message.value = '光影包启用失败，继续使用原光影。'
@@ -428,49 +301,27 @@ function trustLabel(trust: 'builtin' | 'verified' | 'unverified'): string {
 </script>
 
 <style scoped>
-.world-package-panel { display: flex; flex-direction: column; gap: 9px; padding: 9px; border: 1px solid var(--studio-border); border-radius: 6px; background: var(--studio-surface); }
+.world-package-panel { display: flex; flex-direction: column; gap: 12px; color: var(--studio-text); overflow-wrap: anywhere; }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.section-heading strong { color: var(--studio-text); font-size: 12px; }
-.section-heading p { margin: 4px 0 0; color: var(--studio-muted); font-size: 10px; line-height: 1.45; }
+.section-heading strong { color: var(--studio-text); font-size: 13px; }
+.section-heading p { margin: 4px 0 0; color: var(--studio-muted); font-size: 12px; line-height: 1.45; }
 .hidden-input { display: none; }
-.runtime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.runtime-grid.single { grid-template-columns: 1fr; }
-.runtime-grid label { display: flex; align-items: center; justify-content: space-between; padding: 6px 7px; border-radius: 4px; background: var(--studio-hover); color: var(--studio-text); font-size: 10px; }
-.weather-panel { padding: 8px; border: 1px solid var(--studio-border); border-radius: 6px; background: linear-gradient(145deg, var(--studio-hover), var(--studio-surface)); }
-.weather-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.weather-heading strong { color: var(--studio-text); font-size: 11px; }
-.weather-heading p { margin: 3px 0 0; color: var(--studio-muted); font-size: 9px; line-height: 1.4; }
-.weather-heading > span { flex: none; padding: 2px 6px; border-radius: 8px; color: var(--studio-accent); background: var(--studio-hover); font-size: 9px; }
-.weather-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; }
-.weather-presets button { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 30px; border: 1px solid var(--studio-border); border-radius: 5px; color: var(--studio-muted); background: var(--studio-hover); font: inherit; font-size: 10px; cursor: pointer; transition: border-color 120ms ease, background 120ms ease, color 120ms ease; }
-.weather-presets button:hover { border-color: var(--studio-accent-border); color: var(--studio-text); background: var(--studio-hover); }
-.weather-presets button.active { border-color: var(--studio-accent-border); color: var(--studio-text); background: var(--studio-hover); box-shadow: inset 0 0 0 1px rgba(41, 76, 61, 0.12); }
-.weather-settings { margin-top: 7px; padding: 6px 7px; border-radius: 4px; background: var(--studio-surface); }
-.weather-settings summary { color: var(--studio-accent); cursor: pointer; font-size: 10px; }
-.weather-settings label { display: block; margin-top: 7px; color: var(--studio-muted); font-size: 10px; }
-.effect-heading { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--studio-border); }
-.effect-heading strong { color: var(--studio-text); font-size: 11px; }
-.effect-heading p { margin: 4px 0 0; color: var(--studio-muted); font-size: 9px; line-height: 1.5; }
-.effect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-.effect-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid var(--studio-border); border-radius: 6px; background: var(--studio-hover); color: var(--studio-text); font-size: 10px; cursor: pointer; transition: border-color 120ms ease, background 120ms ease; }
-.effect-grid label:hover { border-color: var(--studio-accent-border); background: var(--studio-hover); }
-.effect-grid .effect-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.effect-grid label :deep(.el-switch) { --el-switch-on-color: var(--studio-accent); --el-switch-off-color: var(--studio-muted); }
-.package-message { padding: 6px 7px; border-radius: 4px; font-size: 10px; line-height: 1.45; }
+.runtime-grid label { display: flex; align-items: center; justify-content: space-between; }
+.package-message { padding: 6px 7px; border-radius: 4px; font-size: 12px; line-height: 1.45; }
 .package-message.success { color: var(--studio-accent); background: var(--studio-hover); }
 .package-message.error { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
 .package-group { display: flex; flex-direction: column; gap: 6px; }
-.group-title { padding-top: 7px; border-top: 1px solid var(--studio-border); color: var(--studio-text); font-size: 10px; font-weight: 600; }
-.empty { color: var(--studio-muted); font-size: 10px; }
-.package-card { padding: 7px; border-left: 2px solid var(--studio-accent-border); border-radius: 4px; background: var(--studio-hover); }
-.card-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--studio-text); font-size: 11px; }
-.card-title em { padding: 2px 5px; border-radius: 8px; font-size: 9px; font-style: normal; }
+.group-title { padding-top: 7px; border-top: 1px solid var(--studio-border); color: var(--studio-text); font-size: 12px; font-weight: 600; }
+.empty { color: var(--studio-muted); font-size: 12px; }
+.package-card { padding: 12px; border: 1px solid var(--studio-border); border-radius: 10px; background: var(--studio-surface); }
+.card-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--studio-text); font-size: 12px; }
+.card-title em { padding: 2px 5px; border-radius: 8px; font-size: 12px; font-style: normal; }
 .card-title .supported { color: var(--studio-accent); background: var(--studio-hover); }
 .card-title .active { color: var(--studio-accent); background: var(--studio-hover); }
 .card-title .unsupported { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
-.package-card code { display: block; margin-top: 4px; overflow: hidden; color: var(--studio-accent); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.package-card p { margin: 4px 0 0; color: var(--studio-muted); font-size: 9px; }
-.unsupported-list { margin-top: 4px; color: var(--studio-danger); font-size: 9px; }
+.package-card code { display: block; margin-top: 4px; overflow: hidden; color: var(--studio-accent); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.package-card p { margin: 4px 0 0; color: var(--studio-muted); font-size: 12px; }
+.unsupported-list { margin-top: 4px; color: var(--studio-danger); font-size: 12px; }
 .card-actions { display: flex; gap: 4px; margin-top: 6px; }
 .card-actions :deep(.el-button + .el-button) { margin-left: 0; }
 </style>

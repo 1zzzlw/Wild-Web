@@ -62,7 +62,7 @@ import {
   getWorldRenderingState,
   subscribeWorldEnvironment,
   subscribeWorldRendering,
-  updateWorldEnvironmentState,
+  LIGHT_CONTROLS,
   updateWorldRenderingState,
 } from '../../renderer/worldEnvironmentRuntime'
 import {
@@ -71,7 +71,7 @@ import {
   type WorldAtmosphereAppearance,
 } from '../../renderer/worldWeatherRuntime'
 import {
-  getWorldEffectState,
+  getActiveWorldEffects,
   getWorldEffectUniforms,
   setWorldEffectTime,
   subscribeWorldEffects,
@@ -301,17 +301,22 @@ onMounted(() => {
     applyTimePreset(timeChanged)
     markNeedsRender()
   })
-  let weatherEnabled = getWorldRenderingState().weatherEnabled
+  let previous = { ...getWorldRenderingState() }
   unsubscribeWorldRendering = subscribeWorldRendering(rendering => {
-    // 材质开关只需更新共享 uniform；天气总开关才影响环境照明。
-    if (rendering.weatherEnabled !== weatherEnabled) {
-      weatherEnabled = rendering.weatherEnabled
-      applyTimePreset(true)
+    const weatherChanged = rendering.weatherEnabled !== previous.weatherEnabled
+    if (weatherChanged || rendering.azimuthOffset !== previous.azimuthOffset) {
+      applyTimePreset(weatherChanged)
+    } else if (renderer && LIGHT_CONTROLS.some(({ key }) => rendering[key] !== previous[key])) {
+      // 只改亮度时复用天空、环境贴图和阴影投影。
+      const light = resolveWorldIllumination(timeOfDay.value, environmentPresetId.value)
+      renderer.toneMappingExposure = light.exposure
+      lightingRig?.applyAppearance(light.lighting)
     }
+    previous = { ...rendering }
     refreshSurfaceAppearance()
   })
   unsubscribeWorldEffects = subscribeWorldEffects(() => {
-    cloudLayer?.setVisible(getWorldEffectState().clouds)
+    cloudLayer?.setVisible(getActiveWorldEffects().clouds)
     weatherVisuals?.setEnvironment(getWorldEnvironmentState(), getWorldRenderingState().weatherEnabled)
     configureSceneFog()
     applyGroundVisibility()
@@ -682,7 +687,7 @@ watch(() => renderPanel.presetRequest, request => {
         syncTimePresetFromWorldEnvironment()
         applyTimePreset(true)
       } else {
-        updateWorldEnvironmentState({ timeOfDay: hour })
+        worldPackageStore.setEnvironment({ timeOfDay: hour })
       }
       break
     }
@@ -804,7 +809,7 @@ function initThreeJS() {
   scene.add(sunBody, moonBody)
   weatherVisuals = new WorldWeatherVisuals(scene)
   cloudLayer = new WorldCloudLayer(scene)
-  cloudLayer.setVisible(getWorldEffectState().clouds)
+  cloudLayer.setVisible(getActiveWorldEffects().clouds)
 
   // 环境贴图（IBL）运行时：离屏环境场景 + PMREM 全部由引擎侧持有。
   // 组件只是它的调用方 —— 这样 `lantu/viewer` 与离线出图脚本能拿到**同一份** IBL，
@@ -1032,10 +1037,10 @@ function renderFrame(timestamp: number) {
   } else if (shadowRefreshPending) {
     markShadowsDirty(!sceneShadowsPending)
   }
-  const effects = getWorldEffectState()
+  const effects = getActiveWorldEffects()
   const visibleWaterLevel = camera ? waterReflection?.getVisibleWaterLevel(camera) ?? null : null
   const waterAnimating = visibleWaterLevel !== null
-  const effectsAnimating = effects.clouds || effects.ripples || waterAnimating
+  const effectsAnimating = effects.clouds || (effects.ripples && getWorldEnvironmentState().rain > 0.15) || waterAnimating
   if (effectsAnimating) {
     effectClock += Math.min(0.05, Math.max(0, delta))
     setWorldEffectTime(effectClock)
@@ -2196,8 +2201,7 @@ function applyTimePreset(forceEnvironment = false) {
   // 主光方向：夜晚 sunPhi = 108° 使太阳落到地平线之下，此时主光取月亮方向（= −sunDirection），
   // 与 moonBody 一致；否则主光会被放到地面之下面朝上打光，整晚没有有效方向光。
   // 天空 uniform、太阳/月亮实体、环境贴图太阳亮点继续用 sunDirection，不受影响。
-  keyLightDirection.copy(sunDirection)
-  if (timeOfDay.value === 'night') keyLightDirection.negate()
+  keyLightDirection.copy(illumination.keyDirection)
   cloudLayer?.setLighting(keyLightDirection,preset.directionalColor,preset.exposure,timeOfDay.value === 'night')
 
   sky.visible = preset.skyVisible && !environmentRuntime?.photographicSkyReady
@@ -2316,9 +2320,8 @@ function applyGroundVisibility() {
   if (!presentationGround) return
   const presenting = viewMode.value === 'presentation'
   const scenic = environmentPresetId.value !== 'minimal'
-  const effects = getWorldEffectState()
-  presentationGround.visible = presenting || scenic
-    || effects.puddles || effects.ripples || effects.reflections
+  const effects = getActiveWorldEffects()
+  presentationGround.visible = presenting || scenic || effects.puddles
 }
 
 function configureSceneFog() {
@@ -2353,7 +2356,7 @@ function applyViewMode() {
   scene.background = resolveWorldIllumination(timeOfDay.value, environmentPresetId.value).background
   if (sky) sky.visible = TIME_PRESETS[timeOfDay.value].skyVisible && !environmentRuntime?.photographicSkyReady
   environmentRuntime?.setBackgroundVisible(!(renderPanel.showEdges && !roaming.active))
-  cloudLayer?.setVisible(getWorldEffectState().clouds)
+  cloudLayer?.setVisible(getActiveWorldEffects().clouds)
   ensureGridVisible()
   if (shadowGround) shadowGround.visible = !scenic
   applyGroundVisibility()
@@ -2604,7 +2607,7 @@ function applyEdgeMode() {
     clearEdges()
     applyViewMode()
     updateCelestialBodies()
-    cloudLayer?.setVisible(getWorldEffectState().clouds)
+    cloudLayer?.setVisible(getActiveWorldEffects().clouds)
   }
 }
 
@@ -2629,7 +2632,9 @@ async function exportGlb() {
   renderPanel.exportingGlb = true
   const name = sceneStore.document?.name || 'scene'
   try {
-    const { data, simplifiedMaterials, bakedMaterials, warnings } = await exportBuildingGlb(sceneGroup, name, renderer || undefined)
+    const { data, simplifiedMaterials, bakedMaterials, warnings } = await exportBuildingGlb(
+      sceneGroup, name, renderer ?? undefined, directionalLight ?? undefined,
+    )
     const url = URL.createObjectURL(new Blob([data], { type: 'model/gltf-binary' }))
     const anchor = document.createElement('a')
     anchor.href = url

@@ -35,21 +35,22 @@ export function applyWorldRenderQuality(renderer: THREE.WebGLRenderer, post: Wor
 export function resolveWorldIllumination(time: TimeOfDay, environment: EnvironmentPresetId) {
   const preset = TIME_PRESETS[time], setting = ENVIRONMENT_PRESETS[environment]
   const appearance = worldLookRuntime.getActiveProfile().appearance
-  const atmosphere = deriveWorldAtmosphere(getWorldEnvironmentState(), getWorldRenderingState().weatherEnabled)
+  const rendering = getWorldRenderingState()
+  const atmosphere = deriveWorldAtmosphere(getWorldEnvironmentState(), rendering.weatherEnabled)
   const sunDirection = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(preset.sunPhi),
-    THREE.MathUtils.degToRad(preset.sunTheta + setting.sunAzimuthOffset))
+    THREE.MathUtils.degToRad(preset.sunTheta + setting.sunAzimuthOffset + rendering.azimuthOffset))
   return {
     preset, atmosphere, sunDirection,
     keyDirection: time === 'night' ? sunDirection.clone().negate() : sunDirection.clone(),
     background: new THREE.Color(preset.background).lerp(new THREE.Color(atmosphere.backgroundTint), atmosphere.tintStrength),
-    exposure: preset.exposure * setting.exposureScale * (appearance?.exposureScale ?? 1) * atmosphere.exposureScale,
+    exposure: preset.exposure * setting.exposureScale * (appearance?.exposureScale ?? 1) * atmosphere.exposureScale * rendering.exposureScale,
     groundColor: resolveWorldEnvironmentColor('groundColor', time, environment),
     lighting: {
       hemisphereSkyColor: new THREE.Color(preset.hemisphereSkyColor).lerp(new THREE.Color(atmosphere.backgroundTint), atmosphere.tintStrength * 0.38).getHex(),
       hemisphereGroundColor: new THREE.Color(preset.hemisphereGroundColor).lerp(new THREE.Color(atmosphere.groundTint), atmosphere.tintStrength * 0.38).getHex(),
-      hemisphereIntensity: preset.hemisphereIntensity * setting.ambientLightScale * (appearance?.ambientLightScale ?? 1) * atmosphere.ambientLightScale,
+      hemisphereIntensity: preset.hemisphereIntensity * setting.ambientLightScale * (appearance?.ambientLightScale ?? 1) * atmosphere.ambientLightScale * rendering.ambientLightScale,
       keyColor: new THREE.Color(preset.directionalColor).lerp(new THREE.Color(atmosphere.backgroundTint), atmosphere.tintStrength * 0.22).getHex(),
-      keyIntensity: preset.directionalIntensity * setting.directLightScale * (appearance?.directLightScale ?? 1) * atmosphere.directLightScale,
+      keyIntensity: preset.directionalIntensity * setting.directLightScale * (appearance?.directLightScale ?? 1) * atmosphere.directLightScale * rendering.directLightScale,
     },
   }
 }

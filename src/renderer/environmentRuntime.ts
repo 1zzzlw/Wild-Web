@@ -24,9 +24,9 @@ import type { TimePreset } from './defaultWorldLook'
 import type { WorldAtmosphereAppearance } from './worldWeatherRuntime'
 import { PhotographicSky } from './photographicSky'
 
-/** 夜晚沿用更模糊的环境贴图（月光散射），白天用更锐的（太阳镜面高光要清晰）。 */
-const ENVIRONMENT_SIGMA_DAY = 0.045
-const ENVIRONMENT_SIGMA_NIGHT = 0.16
+// 程序天空的 256px 立方图在 0.04 弧度时已用满 PMREM 的 20 个采样点，避免超限截断。
+const ENVIRONMENT_SIGMA_DAY = 0.035
+const ENVIRONMENT_SIGMA_NIGHT = 0.04
 const ENVIRONMENT_NEAR = 0.1
 const ENVIRONMENT_FAR = 1000
 /** 环境贴图内太阳亮点的放置半径，必须远大于 PMREM 采样半径。 */
@@ -176,6 +176,7 @@ export class WorldEnvironmentMapRuntime {
   private lastSignature = ''
   private timer: ReturnType<typeof setTimeout> | null = null
   private pending: {
+    signature: string
     preset: TimePreset
     atmosphere: WorldAtmosphereAppearance
     sunDirection: THREE.Vector3
@@ -293,9 +294,9 @@ export class WorldEnvironmentMapRuntime {
     force = false,
     groundColor = preset.groundColor,
   ): void {
-    const signature = buildEnvironmentSignature(preset, atmosphere, isNight) + '|' + groundColor
+    const signature = buildEnvironmentSignature(preset, atmosphere, isNight) + '|' + groundColor + '|' + sunDirection.toArray().join(',')
     if (!force && signature === this.lastSignature && this.pending === null) return
-    this.pending = { preset, atmosphere, sunDirection: sunDirection.clone(), isNight, groundColor }
+    this.pending = { preset, atmosphere, sunDirection: sunDirection.clone(), isNight, groundColor, signature }
     const elapsed = performance.now() - this.lastRebuildTime
     if (force || elapsed >= this.throttleMs) {
       this.flush()
@@ -317,7 +318,7 @@ export class WorldEnvironmentMapRuntime {
     if (!pending) return
     // 签名与时间戳都按"落地时"的参数记，避免把被合并掉的中间态当成已应用状态。
     this.lastRebuildTime = performance.now()
-    this.lastSignature = buildEnvironmentSignature(pending.preset, pending.atmosphere, pending.isNight) + '|' + pending.groundColor
+    this.lastSignature = pending.signature
     if (this.rebuild(pending.preset, pending.atmosphere, pending.sunDirection, pending.isNight, pending.groundColor)) {
       this.onRebuilt?.()
     }
