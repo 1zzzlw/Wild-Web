@@ -232,7 +232,7 @@ export function makeWallToolDraft(tool: PlanTool, point: PlanPoint, wallId: stri
     world(point, height ?? base), wallId,
     { useDefaultHeight: height === undefined, levelBase: base, width: doorPreset?.width, height: doorPreset?.height })
   const operation = operations[0]
-  if (operation?.op !== 'add_component' || !('parentWall' in operation.component)) {
+  if (operation?.op !== 'add_component' || !('width' in operation.component) || !('parentWall' in operation.component)) {
     throw new Error('无法生成此墙面构件')
   }
   const component = operation.component

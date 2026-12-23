@@ -22,6 +22,7 @@ import type { Blueprint } from '../types/blueprint'
 import type { ScenePatch, ValidationIssue } from '../types/scenePatch'
 import { applyPatchToBlueprint } from '../wild/scenePatch'
 import { validateBlueprint } from '../wild/sceneValidator'
+import { hasSceneDesign, resolveSceneDesign, sceneDesignError } from '../wild/compileSceneComponents'
 import { normalizeBlueprintInput } from 'wild-core/primitive'
 import { upgradePlacedCatalogMirrors } from '../wild/catalogMirrorCompatibility'
 import { deepClone } from '../utils/common'
@@ -63,6 +64,7 @@ export const useSceneStore = defineStore('scene', () => {
     clearReconstructionCache()
   })
   const relationIndex = computed(() => buildGeometryRelationIndex(document.value?.blueprint.geometry || {}))
+  const resolvedBlueprint = computed(() => document.value && resolveSceneDesign(document.value.blueprint).blueprint)
   function reconcileSelection() { useSelectionStore().retainSelection(new Set(relationIndex.value.items.keys())) }
 
   // 创建一个新的空场景文档，用来初始化和新建
@@ -91,8 +93,14 @@ export const useSceneStore = defineStore('scene', () => {
   // revision 参数可选：AI 生成/会话内刷新时传入当前 revision 以保持版本连续性，
   // 否则回退到蓝图 editor 元数据中的记录（无则从 1 开始），保证后续 patch base_revision 匹配。
   async function loadBlueprint(bp: Blueprint, name?: string, revision?: number, persisted = true): Promise<boolean> {
+    const error = sceneDesignError(bp)
+    if (error) {
+      ElMessage.error(error)
+      return false
+    }
     cancelReconstruction()
     const normalizedBlueprint = upgradePlacedCatalogMirrors(normalizeBlueprintInput(bp) as Blueprint)
+    normalizedBlueprint.geometry.elements ??= []
     const session = performanceSession.value
     const transfer = session && getBlueprintTransfer(bp)
     if (session && transfer) recordBlueprintTransfer(normalizedBlueprint, session, transfer)
@@ -154,6 +162,16 @@ export const useSceneStore = defineStore('scene', () => {
         motion: motion ?? (ids.length && patch.source === 'user' ? { kind: 'place', ids } : undefined), startedAt: performance.now() }
       const entity = metadataOnly && reconstructed.value ? reconstructed.value : await prepareEdit(newBlueprint)
       if (!entity || document.value !== targetDocument || useAuthStore().user?.id !== accountId) return false
+      if (!metadataOnly && (hasSceneDesign(newBlueprint) || hasSceneDesign(before))) {
+        // 老草稿可以逐项修复。新增冲突必须在写入历史和递增版本之前拒绝。
+        const conflict = entity.validationIssues?.find(issue => issue.level === 'error'
+          && !validationIssues.value.some(old => old.level === 'error' && old.elementId === issue.elementId
+            && old.path === issue.path && old.message === issue.message))
+        if (conflict) {
+          ElMessage.error(conflict.message)
+          return false
+        }
+      }
       // 草稿已有错误也允许继续修改；重建问题保留在诊断中，不撤销用户编辑。
       document.value.blueprint = newBlueprint
       reconcileSelection()
@@ -272,6 +290,7 @@ export const useSceneStore = defineStore('scene', () => {
 
   return {
     document,
+    resolvedBlueprint,
     relationIndex,
     reconstructed,
     editPreview,

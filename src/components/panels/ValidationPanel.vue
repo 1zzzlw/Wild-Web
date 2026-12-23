@@ -15,6 +15,10 @@
             <div class="issue-meta" v-if="issue.elementId || issue.path">
               <span v-if="issue.elementId">元素: {{ issue.elementId }}</span>
               <span v-if="issue.path">路径: {{ issue.path }}</span>
+              <span v-if="issue.code">{{ issue.code }}</span>
+              <span v-if="issue.expected !== undefined && issue.actual !== undefined && issue.deviation !== undefined">
+                目标 {{ issue.expected.toFixed(3) }} m · 实际 {{ issue.actual.toFixed(3) }} m · 偏差 {{ issue.deviation.toFixed(3) }} m
+              </span>
             </div>
           </div>
         </div>
@@ -101,9 +105,12 @@ onMounted(() => {
 onBeforeUnmount(() => unsubscribeTextureLoads?.())
 
 const issues = computed(() => sceneStore.validationIssues)
-const reconstructionIssues = computed(() => (
-  sceneStore.reconstructed?.diagnostics.filter(issue => issue.level !== 'info') ?? []
-))
+const reconstructionIssues = computed(() => {
+  // 编译诊断已在上方显示源字段和偏差，重建区域只补充其余问题。
+  const key = (issue: { code?: string; elementId?: string; message: string }) => `${issue.code}:${issue.elementId}:${issue.message}`
+  const reported = new Set(issues.value.filter(issue => issue.code).map(key))
+  return sceneStore.reconstructed?.diagnostics.filter(issue => issue.level !== 'info' && !reported.has(key(issue))) ?? []
+})
 const reconstructionObservations = computed(() => (
   sceneStore.reconstructed?.reconstructionReport.observations ?? []
 ))

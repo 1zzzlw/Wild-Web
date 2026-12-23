@@ -4,6 +4,7 @@ import { Euler, Vector3 } from 'three'
 import type { Blueprint, GeometryElement } from '../types/blueprint'
 import type { AddComponentOperation } from '../types/scenePatch'
 import { createBlockPlacement, positionItemPart, type ItemPlacementAsset, type ItemPlacementPlan } from './blockPlacement'
+import { resolveSceneDesign } from './compileSceneComponents'
 
 export type PlanPoint = [number, number]
 
@@ -29,6 +30,7 @@ export interface PlanOpening {
 }
 
 export interface PlanLevel {
+  id?: string
   elevation: number
   label: string
   storey: boolean
@@ -91,7 +93,8 @@ export function wallSlabOutline(blueprint: Blueprint, host: ReturnType<typeof cr
 }
 
 /** Prefer structural wall bases and keep standalone slab/split elevations available. */
-export function getFloorPlanLevels(blueprint: Blueprint): PlanLevel[] {
+export function getFloorPlanLevels(source: Blueprint): PlanLevel[] {
+  const { blueprint, elevations } = resolveSceneDesign(source)
   const structuralBases: number[] = []
   const otherBases: number[] = []
   const slabTops: number[] = []
@@ -108,7 +111,11 @@ export function getFloorPlanLevels(blueprint: Blueprint): PlanLevel[] {
     }
   }
 
-  const storeys: number[] = []
+  const named = new Map<number, string>()
+  for (const [id, value] of Object.entries(elevations)) {
+    if (Number.isFinite(value)) named.set(Number(value.toFixed(4)), id)
+  }
+  const storeys = [...named.keys()]
   const declared = blueprint.editor?.levelElevations
   if (Array.isArray(declared)) addDistinctElevations(storeys, declared.filter(Number.isFinite))
   addDistinctElevations(storeys, structuralBases.length || storeys.length ? structuralBases : [...otherBases, ...slabTops])
@@ -122,24 +129,27 @@ export function getFloorPlanLevels(blueprint: Blueprint): PlanLevel[] {
   return allLevels.sort((a, b) => a - b).map(elevation => {
     const index = storeys.indexOf(elevation)
     const storeyName = index < firstAboveGround ? `地下 ${firstAboveGround - index} 层` : `${index - firstAboveGround + 1} 层`
-    const label = index === -1 ? `${elevation.toFixed(2)} m` : `${storeyName} · ${elevation.toFixed(2)} m`
-    return { elevation, label, storey: index !== -1 }
+    const id = named.get(elevation)
+    const label = index === -1 ? `${elevation.toFixed(2)} m` : `${id ?? storeyName} · ${elevation.toFixed(2)} m`
+    return { ...(id && { id }), elevation, label, storey: index !== -1 }
   })
 }
 
 export function createPlanLevelElevations(blueprint: Blueprint, elevation: number): number[] {
   if (!Number.isFinite(elevation)) throw new Error('请输入有效的楼层标高')
   const y = Number(elevation.toFixed(4))
-  const storeys = getFloorPlanLevels(blueprint).filter(level => level.storey).map(level => level.elevation)
-  if (storeys.some(level => Math.abs(level - y) <= LEVEL_TOLERANCE + 1e-8)) {
+  const storeys = getFloorPlanLevels(blueprint).filter(level => level.storey)
+  if (storeys.some(level => Math.abs(level.elevation - y) <= LEVEL_TOLERANCE + 1e-8)) {
     throw new Error('该标高与已有楼层重合，请切换到已有楼层或输入其他标高')
   }
-  return [...storeys, y].sort((a, b) => a - b)
+  return [...storeys.filter(level => !level.id).map(level => level.elevation), y].sort((a, b) => a - b)
 }
 
 export function suggestNextPlanElevation(blueprint: Blueprint, wallHeight: number): number {
   const storeys = getFloorPlanLevels(blueprint).filter(level => level.storey)
   const top = storeys.at(-1)?.elevation ?? 0
+  const topId = storeys.at(-1)?.id
+  if (topId && blueprint.levels?.[topId]) return Number((top + blueprint.levels[topId].height).toFixed(4))
   const lower = storeys.at(-2)?.elevation
   const wallHeights: number[] = []
   const slabTops: number[] = []
@@ -181,6 +191,7 @@ function closestLevel(levels: readonly PlanLevel[], y: number, tolerance = LEVEL
 }
 
 export function getFloorPlan(blueprint: Blueprint, baseY: number, levels = getFloorPlanLevels(blueprint)): FloorPlan {
+  blueprint = resolveSceneDesign(blueprint).blueprint
   const { elements, components } = blueprint.geometry
   const activeLevel = closestLevel(levels, baseY)
   const elevation = activeLevel?.elevation ?? baseY
@@ -462,7 +473,7 @@ export function createPlanOpening(
 ): AddComponentOperation {
   const draft = createBlockPlacement(
     { kind: 'component', label: kind === 'door' ? '门' : '窗', type: kind, id: options.id || 'plan_opening_preview' },
-    blueprint, [point[0], options.height ?? 0, point[1]], wallId,
+    resolveSceneDesign(blueprint).blueprint, [point[0], options.height ?? 0, point[1]], wallId,
     { useDefaultHeight: options.height === undefined, width: options.width, height: options.openingHeight, levelBase: options.baseY },
   )
   return draft.operations[0] as AddComponentOperation

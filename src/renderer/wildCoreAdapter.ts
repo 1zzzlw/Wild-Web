@@ -78,7 +78,7 @@ export async function reconstructWildEntity(
     }
     const coreEntity = await coreReconstructEntity(compilation.blueprint, geometryCache, observer)
     const reconstruction = buildReconstructionDiagnostics(
-      blueprint as unknown as Record<string, any>,
+      compilation.resolvedBlueprint as unknown as Record<string, any>,
       coreEntity.meshes,
       compilation.mapping,
       [

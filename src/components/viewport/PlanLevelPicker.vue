@@ -17,6 +17,15 @@
           :aria-current="level.elevation === editor.baseY ? 'true' : undefined" @click="selectLevel(level.elevation)">
           <span>{{ level.label }}</span><el-icon v-if="level.elevation === editor.baseY" aria-hidden="true"><Check /></el-icon>
         </button>
+        <form v-if="auth.canEdit && level" class="level-form" @submit.prevent="changeHeight">
+          <label>当前层高（米）
+            <input v-model="height" type="number" min="0.001" step="any" required :disabled="!scene.canModifyManually" />
+          </label>
+          <div v-if="height !== level.height" class="level-actions">
+            <button type="button" @click="height = level.height">取消</button>
+            <button type="submit" class="confirm-level" :disabled="!scene.canModifyManually">修改层高</button>
+          </div>
+        </form>
         <details v-if="otherElevations.length" class="other-elevations" :open="!editor.activeLevel.storey">
           <summary>其他标高</summary>
           <button v-for="level in otherElevations" :key="level.elevation" type="button" class="level-option"
@@ -55,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ArrowDown, Check, OfficeBuilding, Plus } from '@element-plus/icons-vue'
 import { ElDialog, ElPopover } from 'element-plus'
 import { useAuthStore } from '../../stores/authStore'
@@ -76,6 +85,15 @@ const error = ref('')
 const saving = ref(false)
 const storeys = computed(() => editor.levels.filter(level => level.storey).reverse())
 const otherElevations = computed(() => editor.levels.filter(level => !level.storey).reverse())
+const level = computed(() => editor.activeLevel.id ? scene.document?.blueprint.levels?.[editor.activeLevel.id] : undefined)
+const height = ref<number | string>('')
+watch([open, level], () => { height.value = level.value?.height ?? '' }, { immediate: true })
+
+async function changeHeight() {
+  const id = editor.activeLevel.id
+  if (!id || !scene.canModifyManually || !level.value || height.value === level.value.height) return
+  if (await editor.commit([{ op: 'update_level', id, height: Number(height.value) }], '修改层高')) closePicker()
+}
 
 function focusCurrent() {
   if (document.activeElement !== trigger.value) return

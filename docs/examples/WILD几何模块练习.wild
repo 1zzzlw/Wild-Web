@@ -1,0 +1,201 @@
+{
+  "meta": {
+    "version": "1.0",
+    "type": "building",
+    "name": "WILD 几何模块练习",
+    "author": "zzzlew",
+    "createdAt": 1735689600000,
+    "style": "现代简约",
+    "seed": 42
+  },
+  "levels": {
+    "L1": { "elevation": 0.18, "height": 3.06 },
+    "L2": { "above": "L1", "height": 2.88 }
+  },
+  "geometry": {
+    "rooms": [
+      {
+        "id": "lobby",
+        "name": "一楼大厅",
+        "floor": "floor-ground",
+        "polygon": [[0.2, 0.2], [6.2, 0.2], [6.2, 6.2], [0.2, 6.2]],
+        "entrance": "entry-door",
+        "stairs": ["stair-to-upper"]
+      },
+      {
+        "id": "studio",
+        "name": "二楼工作室",
+        "floor": "floor-upper",
+        "polygon": [[0.2, 0.2], [6.2, 0.2], [6.2, 6.2], [0.2, 6.2]],
+        "stairs": ["stair-to-upper"]
+      }
+    ],
+    "assemblies": {
+      "canopy": {
+        "host": "wall",
+        "params": {
+          "width": { "type": "number", "min": 0.5, "max": 5 },
+          "depth": { "type": "number", "min": 0.2, "max": 2 }
+        },
+        "elements": [
+          {
+            "type": "primitive",
+            "id": "slab",
+            "shape": "box",
+            "position": [0, 0, { "$": "-depth / 2 - 0.1" }],
+            "dimensions": [{ "$": "width" }, 0.13, { "$": "depth" }],
+            "material": "dark-metal"
+          },
+          {
+            "type": "primitive",
+            "id": "lip",
+            "shape": "box",
+            "position": [0, -0.05, { "$": "-depth - 0.115" }],
+            "dimensions": [{ "$": "width" }, 0.12, 0.03],
+            "material": "oak"
+          }
+        ]
+      }
+    },
+    "elements": [
+      {
+        "type": "wall",
+        "id": "ground-wall-front",
+        "from": [0.1, 0.18, 0.1],
+        "to": [6.3, 3.02, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-front",
+        "level": "L2",
+        "start": [0.1, 0.1],
+        "end": [6.3, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "floor",
+        "id": "floor-ground",
+        "level": "L1",
+        "from": [0, 0, 0],
+        "to": [6.4, 0, 6.4],
+        "thickness": 0.18,
+        "material": "concrete"
+      },
+      {
+        "type": "floor",
+        "id": "floor-upper",
+        "level": "L2",
+        "from": [0, 0, 0],
+        "thickness": 0.22,
+        "shape": "polygon",
+        "polygon": [[0, 0], [6.4, 0], [6.4, 6.4], [0, 6.4]],
+        "holes": [
+          {
+            "id": "stair-hole",
+            "polygon": [[4.42, 1.02], [5.58, 1.02], [5.58, 5.34], [4.42, 5.34]]
+          }
+        ],
+        "material": "concrete"
+      },
+      {
+        "type": "stair",
+        "id": "stair-to-upper",
+        "from": [5, 0, 1.02],
+        "to": [5, 0, 5.34],
+        "fromFloor": "floor-ground",
+        "toFloor": "floor-upper",
+        "stepCount": 18,
+        "width": 1.04,
+        "material": "oak"
+      }
+    ],
+    "components": [
+      {
+        "type": "door",
+        "id": "entry-door",
+        "parentWall": "ground-wall-front",
+        "anchor": { "horizontal": "start", "offset": 0.85, "sillHeight": 0 },
+        "width": 1.1,
+        "height": 2.24,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "assembly",
+        "id": "entry-canopy",
+        "ref": "canopy",
+        "parentWall": "ground-wall-front",
+        "from": [1.4, 2.65, 0],
+        "params": { "width": 2.48, "depth": 1.01 }
+      }
+    ],
+    "templates": {
+      "oak-slat": {
+        "type": "primitive",
+        "id": "oak-slat-template",
+        "shape": "box",
+        "position": [0, 0, 0],
+        "dimensions": [0.09, 1.58, 0.13],
+        "material": "oak"
+      }
+    },
+    "instances": [
+      {
+        "id": "facade-slat-01",
+        "ref": "oak-slat",
+        "position": [4.15, 4.79, -0.055]
+      },
+      {
+        "id": "facade-slat-02",
+        "ref": "oak-slat",
+        "position": [4.36, 4.79, -0.055]
+      }
+    ],
+    "placements": [
+      {
+        "id": "facade-slats",
+        "template": "oak-slat",
+        "level": "L2",
+        "layout": {
+          "type": "linear",
+          "start": [2.85, 1.55, -0.055],
+          "step": [0.21, 0, 0],
+          "count": 4
+        }
+      }
+    ]
+  },
+  "materials": {
+    "plaster": {
+      "baseColor": [0.85, 0.81, 0.72],
+      "roughness": 0.84,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "concrete": {
+      "baseColor": [0.5, 0.49, 0.46],
+      "roughness": 0.88,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "dark-metal": {
+      "baseColor": [0.14, 0.16, 0.17],
+      "roughness": 0.43,
+      "metallic": 0.42,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "oak": {
+      "baseColor": [0.62, 0.4, 0.22],
+      "roughness": 0.65,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    }
+  }
+}

@@ -53,7 +53,30 @@
                 <el-option v-for="wall in walls" :key="wall.id" :label="wall.id" :value="wall.id" />
               </el-select>
             </div>
-            <div class="property-row vector-property">
+            <template v-if="wallAnchor">
+              <div class="interaction-hint">定位基准 · {{ anchorLabel }}</div>
+              <div v-if="wallAnchor.horizontal === 'ratio'" class="property-row">
+                <label>中心比例</label>
+                <el-input-number :model-value="wallAnchor.ratio" :min="0" :max="1" :step="0.05"
+                  @change="(value: number | undefined) => changeAnchor('ratio', value)" />
+              </div>
+              <div class="property-row">
+                <label>沿墙偏移</label>
+                <el-input-number :model-value="wallAnchor.offset ?? 0" :step="0.05"
+                  @change="(value: number | undefined) => changeAnchor('offset', value)" />
+              </div>
+              <div class="property-row">
+                <label>距墙底</label>
+                <el-input-number :model-value="wallAnchor.sillHeight" :min="0" :step="0.05"
+                  @change="(value: number | undefined) => changeAnchor('sillHeight', value)" />
+              </div>
+              <div class="property-row">
+                <label>法向偏移</label>
+                <el-input-number :model-value="wallAnchor.normalOffset ?? 0" :step="0.01"
+                  @change="(value: number | undefined) => changeAnchor('normalOffset', value)" />
+              </div>
+            </template>
+            <div v-else class="property-row vector-property">
               <label>位置</label>
               <div class="vector-inputs">
                 <div v-for="(axis, index) in wallAxes" :key="axis" class="axis-input">
@@ -277,6 +300,17 @@
                 @change="(value: boolean) => handleComponentChange('initiallyOn', value)" />
             </div>
             <div class="interaction-hint">右键灯泡循环切换：关闭 → 弱光 → 强光 → 关闭。</div>
+          </div>
+
+          <div v-if="assemblyNumberFields.length" class="property-section">
+            <div class="section-title">组合参数 · {{ componentString('ref') }}</div>
+            <div v-for="field in assemblyNumberFields" :key="field.key" class="property-row">
+              <label>{{ field.key }}</label>
+              <el-input-number :model-value="field.value" :min="field.min" :max="field.max"
+                :step="field.integer ? 1 : 0.01" :precision="field.integer ? 0 : undefined" :aria-label="field.key"
+                @change="(value: number | undefined) => changeAssemblyNumber(field.key, value)" />
+            </div>
+            <div class="interaction-hint">只修改当前实例，共用定义的其他构件保持原值。</div>
           </div>
 
           <div v-if="hasMechanismSection" class="property-section">
@@ -526,7 +560,15 @@
 
           <div v-if="selectedComponent.type === 'railing'" class="property-section">
             <div class="section-title">栏杆参数</div>
-            <div class="property-row">
+            <template v-if="componentString('followHole')">
+              <div class="interaction-hint">跟随 {{ selectedComponent.parentFloor }} 的洞口 {{ componentString('followHole') }}</div>
+              <div class="property-row">
+                <label>洞边偏移</label>
+                <el-input-number :model-value="componentNumber('offset')" :min="0" :step="0.01"
+                  @change="(value: number | undefined) => value !== undefined && applyComponentChanges({ offset: value }, '修改洞边偏移')" />
+              </div>
+            </template>
+            <div v-else class="property-row">
               <label>父楼板</label>
               <el-select :model-value="componentString('parentFloor')" placeholder="世界坐标" clearable
                 @clear="clearComponentField('parentFloor')"
@@ -676,7 +718,7 @@
             </div>
           </div>
 
-          <div v-if="selectedComponent.type === 'railing'" class="property-section">
+          <div v-if="selectedComponent.type === 'railing' && !componentString('followHole')" class="property-section">
             <div class="section-title section-title-row">
               <span>路径点</span>
               <el-button size="small" @click="addPathPoint">添加点</el-button>
@@ -762,7 +804,8 @@
 
         <div class="property-section" v-if="selectedElement?.type === 'wall'">
           <div class="section-title">墙体参数</div>
-          <div class="property-row">
+          <div v-if="selectedElement.level" class="interaction-hint">墙底绑定 {{ selectedElement.level }}，层高可在楼层菜单修改。</div>
+          <div v-else class="property-row">
             <label>高度</label>
             <el-input-number :model-value="(selectedElement as any).height" :step="0.1"
               @update:model-value="(value: string | number | null | undefined) => handleChange('height', value)" />
@@ -845,7 +888,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSceneStore } from '../../stores/sceneStore'
 import { useSelectionStore } from '../../stores/selectionStore'
 import { createPatch, createGeometryRemovalOperations } from '../../wild/scenePatch'
-import { planGeometryRotation } from '../../wild/componentDrag'
+import { getWallAnchor, planGeometryRotation } from '../../wild/componentDrag'
 import type { PrimitiveParams, WindowShade } from 'wild-core/types'
 import type { SceneOperation } from '../../types/scenePatch'
 
@@ -1008,6 +1051,23 @@ const elevatorStopElevations = computed(() => {
   return component.floorOffsets.map(offset => `${(base + offset).toFixed(2)} m`).join(' / ')
 })
 
+const assemblyParams = computed(() => componentValue('params') as Record<string, unknown> | undefined)
+const assemblyNumberFields = computed(() => {
+  const ref = componentString('ref')
+  if (!ref || componentString('type') !== 'assembly') return []
+  const params = sceneStore.document?.blueprint.geometry.assemblies?.[ref]?.params
+  return Object.entries(params ?? {}).flatMap(([key, param]) => {
+    if (param.type !== 'number' && param.type !== 'integer') return []
+    const value = assemblyParams.value?.[key] ?? param.default
+    return [{ key, min: param.min, max: param.max, integer: param.type === 'integer',
+      value: typeof value === 'number' ? value : undefined }]
+  })
+})
+function changeAssemblyNumber(key: string, value: number | undefined) {
+  if (!Number.isFinite(value)) return
+  void applyComponentChanges({ params: { ...assemblyParams.value, [key]: value } }, `修改组合参数 ${key}`)
+}
+
 const mechanismNumberFields = computed(() => {
   const recipe = selectedRecipe.value
   if (recipe?.params) {
@@ -1088,7 +1148,16 @@ const editing = computed(() => selectedComponent.value ? getComponentCompiler(se
 const hasWallAttachment = computed(() => editing.value?.translation === 'wallFrom')
 const hasOpeningHeight = computed(() => hasWallAttachment.value && editing.value?.parameters.includes('height'))
 const hasFrame = computed(() => editing.value?.parameters.includes('frameWidth'))
+const wallAnchor = computed(() => getWallAnchor(selectedComponent.value))
+const anchorLabel = computed(() => {
+  const anchor = wallAnchor.value
+  if (!anchor) return ''
+  if (anchor.horizontal === 'alignTo') return `对齐 ${anchor.alignTo} 中心`
+  return { start: '从墙起点量至开口起边', center: '墙中心', end: '从墙终点向内量至开口末边', ratio: '沿墙比例' }[anchor.horizontal]
+})
 const coordinateHint = computed(() => {
+  if (wallAnchor.value) return '横向按定位基准计算，竖向相对墙底。尺寸单位为米。'
+  if (selectedComponent.value?.type === 'railing' && componentString('followHole')) return '路径由楼板洞口生成，跟随洞口移动。'
   const ref = selectedComponent.value && getGeometryReferences(selectedComponent.value)[0]
   if (!ref) return ''
   if (ref.field === 'parentWall') return '位置依次为沿墙距离、底部世界高度、墙面法向偏移（米）。'
@@ -1433,6 +1502,11 @@ function handleComponentVectorChange(key: string, index: number, value: number |
   const next = [...current] as number[]
   next[index] = value
   void applyComponentChanges({ [key]: next }, `修改${selectedComponent.value?.id}.${key}`)
+}
+
+function changeAnchor(key: 'offset' | 'ratio' | 'sillHeight' | 'normalOffset', value: number | undefined) {
+  if (!wallAnchor.value || !Number.isFinite(value)) return
+  void applyComponentChanges({ anchor: { ...wallAnchor.value, [key]: value } }, '修改门窗定位')
 }
 
 function handleRecipeRotation(index: number, degrees: number | undefined) {

@@ -118,7 +118,7 @@ export function createBlockPlacement(
   }
   const component = createDefaultComponent(request.type, request.fixtureType, host)
   component.id = request.id
-  if ('parentWall' in component && component.parentWall && 'from' in component) {
+  if ('width' in component && 'parentWall' in component && component.parentWall && 'from' in component) {
     const wall = host as unknown as WallParams
     const dx = wall.to[0] - wall.from[0], dz = wall.to[2] - wall.from[2]
     const length = Math.hypot(dx, dz)

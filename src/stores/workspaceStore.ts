@@ -11,6 +11,9 @@ import { useHistoryStore } from './historyStore'
 import { useSelectionStore } from './selectionStore'
 import { deepClone, generateUuid } from '../utils/common'
 import type { Blueprint } from '../types/blueprint'
+import { hasSceneDesign, sceneDesignError } from '../wild/compileSceneComponents'
+import { validateBlueprint } from '../wild/sceneValidator'
+import { parseWildBlueprint } from '../renderer/wildCoreAdapter'
 import { playUISound } from '../utils/uiSound'
 import { useAuthStore } from './authStore'
 import { listBuildingCategories } from '../services/buildingCategories'
@@ -122,6 +125,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         ElMessage.error('无法读取会话蓝图，请稍后重试')
         return false
       }
+      const source = blueprint as unknown as Blueprint | null
+      const error = source && sceneDesignError(source)
+      if (error) {
+        ElMessage.error(error)
+        return false
+      }
       // 蓝图成功读取后才切换，读取失败时继续保留原会话和画布。
       agent.switchToSession(sessionId)
       void workspaceApi.fetchSessionMessages(sessionId, controller.signal).then(messages => {
@@ -132,7 +141,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       })
       useHistoryStore().clear()
       useSelectionStore().clearSelection()
-      const source = blueprint as unknown as Blueprint | null
       const empty = source ? undefined : scene.createEmptyDocument()
       const loading = scene.loadBlueprint(source || empty!.blueprint, draft?.name || info?.name || empty?.name,
         draft?.revision, Boolean(source && !draft))
@@ -304,11 +312,20 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     isImporting.value = true
     try {
       const profileSession = performanceSession.value
-      const blueprint = JSON.parse(await file.text()) as Blueprint
+      const text = await file.text()
+      let blueprint = JSON.parse(text) as Blueprint
       // 检查文件结构，确保包含 meta 和 geometry
       if (!blueprint || !blueprint.meta || typeof blueprint.meta !== 'object' || Array.isArray(blueprint.meta)
         || !blueprint.geometry || typeof blueprint.geometry !== 'object' || Array.isArray(blueprint.geometry)) {
         throw new Error('文件缺少 meta 或 geometry 对象')
+      }
+      // 在切换会话、覆盖同名文件前检查引用和约束。
+      const error = sceneDesignError(blueprint)
+      if (error) throw new Error(error)
+      if (hasSceneDesign(blueprint)) {
+        blueprint = parseWildBlueprint(text)
+        const conflict = validateBlueprint(blueprint).find(issue => issue.level === 'error')
+        if (conflict) throw new Error(conflict.message)
       }
       if (profileSession) recordBlueprintTransfer(blueprint, profileSession, {
         source: 'file', rawBytes: file.size, encodedBytes: null, transferBytes: null, encoding: null,

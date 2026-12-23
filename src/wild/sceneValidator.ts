@@ -188,12 +188,13 @@ export function validateBlueprint(
 
   const compilation = compiled ?? compileSceneComponents(blueprint)
   for (const diagnostic of compilation.diagnostics) {
-    // 保留原始级别：error 级编译诊断应阻止 Patch 提交，warning 级仅提示。
+    const collection = elementIds.has(diagnostic.elementId) ? 'elements'
+      : componentIds.has(diagnostic.elementId) ? 'components'
+      : diagnostic.elementType === 'room' ? 'rooms' : 'placements'
+    const owner = diagnostic.elementType === 'level' ? 'levels' : `geometry.${collection}`
     issues.push({
-      level: diagnostic.level,
-      message: diagnostic.message,
-      elementId: diagnostic.elementId,
-      path: `geometry.components.${diagnostic.elementId}`
+      ...diagnostic,
+      path: [owner, diagnostic.elementId, 'field' in diagnostic && diagnostic.field].filter(Boolean).join('.'),
     })
   }
 

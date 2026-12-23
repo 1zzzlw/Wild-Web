@@ -17,11 +17,12 @@
  */
 
 import type { Blueprint } from '../types/blueprint'
-import type { ScenePatch, SceneOperation, RemoveElementOperation, RemoveComponentOperation } from '../types/scenePatch'
-import type { PhysicsData } from 'wild-core/types'
+import type { ScenePatch, SceneOperation, AddComponentOperation, RemoveElementOperation, RemoveComponentOperation } from '../types/scenePatch'
+import type { PhysicsData, WallParams } from 'wild-core/types'
 import { deepClone } from '../utils/common'
 import { buildGeometryRelationIndex, collectGeometryDependents } from 'wild-core/relationships'
 import { expandItemSelection } from './itemGroups'
+import { resolveSceneDesign } from './compileSceneComponents'
 
 export function createGeometryRemovalOperations(
   blueprint: Blueprint,
@@ -60,14 +61,37 @@ export function applyPatchToBlueprint(blueprint: Blueprint, patch: ScenePatch): 
   const newBlueprint = deepClone(blueprint)
 
   for (const op of patch.operations) {
-    applyOperation(newBlueprint, op)
+    const placement = patch.source === 'user' && newBlueprint.levels && op.op === 'add_component'
+    applyOperation(newBlueprint, placement ? anchorPlacedOpening(newBlueprint, op) : op)
   }
 
   return newBlueprint
 }
 
+// 2D 和 3D 放置预览都返回世界底高。落到楼层直墙时，保存相对墙底的距离以跟随层高修改。
+function anchorPlacedOpening(blueprint: Blueprint, op: AddComponentOperation): AddComponentOperation {
+  const { component } = op
+  if ((component.type !== 'door' && component.type !== 'window' && component.type !== 'bay_window') || !component.from) return op
+  const wall = blueprint.geometry.elements.find(item => item.id === component.parentWall)
+  if (wall?.type !== 'wall' || typeof wall.level !== 'string') return op
+  const curve = wall.curve as WallParams['curve']
+  if (curve && (Array.isArray(curve) ? curve : [curve]).some(part => part.type !== 'line')) return op
+  const base = resolveSceneDesign(blueprint).elevations[wall.level]
+  if (base === undefined || component.from[1] < base) return op
+  const { from: [offset, bottom, normalOffset], ...opening } = component
+  const anchor = { horizontal: 'start', offset, sillHeight: bottom - base, normalOffset }
+  return { ...op, component: { ...opening, anchor } as unknown as AddComponentOperation['component'] }
+}
+
 function applyOperation(blueprint: Blueprint, op: SceneOperation) {
   switch (op.op) {
+    case 'update_level': {
+      if (!blueprint.levels || !Object.hasOwn(blueprint.levels, op.id)) throw new Error(`楼层 ${op.id} 不存在`)
+      if (!Number.isFinite(op.height) || op.height <= 0) throw new Error('层高必须大于零')
+      blueprint.levels[op.id]!.height = op.height
+      break
+    }
+
     case 'add_element':
       blueprint.geometry.elements.push(op.element)
       break

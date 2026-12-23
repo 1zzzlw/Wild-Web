@@ -1245,8 +1245,8 @@ function updateScene() {
     // （方向光与阴影相机、内置环境、网格与地面）统一改用归一化后的中心。
     center.x = 0
     center.z = 0
-    if (sceneStore.document) {
-      buildingApproach = resolveBuildingApproach(sceneStore.document.blueprint, sceneGroup, entity.componentMapping)
+    if (sceneStore.resolvedBlueprint) {
+      buildingApproach = resolveBuildingApproach(sceneStore.resolvedBlueprint, sceneGroup, entity.componentMapping)
       // 流式生成可能先显示底座、后出现入口；用户还未调整镜头时补一次正面取景。
       if (!previousApproach && buildingApproach && !hasNavigatedScene && !keepCamera) hasFramedScene = false
     }
@@ -1529,7 +1529,7 @@ async function updatePlacementPreview() {
     return
   }
   const request = placement.request
-  if (!request || !sceneStore.document || !camera || !renderer || !sceneGroup || !placementPreview) return
+  if (!request || !sceneStore.resolvedBlueprint || !camera || !renderer || !sceneGroup || !placementPreview) return
   const update = ++placementUpdate
   if (request.roaming) {
     if (!canAimInRoaming() || !characterRoaming) return
@@ -1551,7 +1551,7 @@ async function updatePlacementPreview() {
     && (roaming.active || !renderPanel.sectionEnabled || intersection.point.y <= sectionPlane.constant)
   ))
   raycaster.far = previousFar
-  const blueprint = sceneStore.document.blueprint
+  const blueprint = sceneStore.resolvedBlueprint
   const elementId = hit ? getIntersectionElementId(hit) : null
   const sourceId = elementId && sceneStore.reconstructed?.componentMapping
     ? resolveSelectableId(elementId, sceneStore.reconstructed.componentMapping) : elementId

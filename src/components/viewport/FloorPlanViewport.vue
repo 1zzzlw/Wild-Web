@@ -178,7 +178,7 @@ const itemTransform = computed(() => {
 })
 const placementOutlines = computed(() => {
   const operations = draft.value?.operations
-  const blueprint = scene.document?.blueprint
+  const blueprint = scene.resolvedBlueprint
   if (!placement.request || !operations?.length || !blueprint) return []
 
   const candidate: Blueprint = { meta: blueprint.meta, geometry: { elements: [], components: [] } }

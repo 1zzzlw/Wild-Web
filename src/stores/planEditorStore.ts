@@ -9,7 +9,7 @@ import { generateId } from '../utils/common'
 import { createBlockPlacement, planItemPlacement, type ItemPlacementPlan } from '../wild/blockPlacement'
 import { createGeometryTranslationOperations } from '../wild/componentDrag'
 import { createPlanLevelElevations, getFloorPlan, getFloorPlanLevels, planDistance, planRectangle, projectToPlanSegment,
-  suggestNextPlanElevation, type FloorPlan, type PlanPoint } from '../wild/floorPlan'
+  suggestNextPlanElevation, type FloorPlan, type PlanLevel, type PlanPoint } from '../wild/floorPlan'
 import { createPatch } from '../wild/scenePatch'
 import { arcFromThreePoints, buildToolOperations, makeWallToolDraft, pointToolOutline, type ToolGeometryContext } from '../wild/buildingToolGeometry'
 import { buildingTool, toolWorkPlane, type PlanTool } from '../wild/buildingTools'
@@ -67,14 +67,14 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
   const showUnderlay = ref(true)
   const showBelowLevel = ref(true)
   const derivedLevels = computed(() => scene.document ? getFloorPlanLevels(scene.document.blueprint) : [])
-  const activeLevel = computed(() => derivedLevels.value.find(level => level.elevation === baseY.value)
+  const activeLevel = computed<PlanLevel>(() => derivedLevels.value.find(level => level.elevation === baseY.value)
     ?? { elevation: baseY.value, label: `${baseY.value.toFixed(2)} m`, storey: false })
   const levels = computed(() => derivedLevels.value.includes(activeLevel.value) ? derivedLevels.value
     : [...derivedLevels.value, activeLevel.value].sort((a, b) => a.elevation - b.elevation))
-  const plan = computed(() => scene.document ? getFloorPlan(scene.document.blueprint, baseY.value, levels.value) : EMPTY_PLAN)
+  const plan = computed(() => scene.resolvedBlueprint ? getFloorPlan(scene.resolvedBlueprint, baseY.value, levels.value) : EMPTY_PLAN)
   const belowLevel = computed(() => levels.value.filter(level => level.storey && level.elevation < baseY.value).at(-1))
   const belowOutlines = computed(() => {
-    const blueprint = scene.document?.blueprint
+    const blueprint = scene.resolvedBlueprint
     if (view.value !== '2d' || !showBelowLevel.value || !blueprint || !belowLevel.value) return []
     const lower = getFloorPlan(blueprint, belowLevel.value.elevation, levels.value)
     const walls = new Set(plan.value.walls.map(wall => wall.id))
@@ -140,7 +140,11 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
   }, { flush: 'sync' })
   watch(derivedLevels, (next, previous) => {
     const current = baseY.value
-    if (!previous.some(level => level.elevation === current) || next.some(level => level.elevation === current)) return
+    const previousLevel = previous.find(level => level.elevation === current)
+    if (!previousLevel) return
+    const moved = previousLevel.id && next.find(level => level.id === previousLevel.id)
+    if (moved) return setElevation(moved.elevation)
+    if (next.some(level => level.elevation === current)) return
     const storeys = next.filter(level => level.storey)
     setElevation(storeys.filter(level => level.elevation < current).at(-1)?.elevation ?? storeys[0]?.elevation ?? 0)
   }, { flush: 'sync' })
@@ -207,7 +211,7 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
   }
 
   function preview(input: PlanInput, id?: string): PlanPreview {
-    const blueprint = scene.document?.blueprint
+    const blueprint = scene.resolvedBlueprint
     const state: PlanPreview = { point: input.point, points: [], closed: false, valid: !!blueprint, bottom: workPlaneY.value }
     if (!blueprint) return state
     try {
@@ -318,7 +322,7 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
       gesture++
       return true
     }
-    if (activeTool.value.mode !== 'polygon' || !scene.canModifyManually || !scene.document) return false
+    if (activeTool.value.mode !== 'polygon' || !scene.canModifyManually || !scene.resolvedBlueprint) return false
     const outline = points.value
     if (!isSimpleOutline(outline)) {
       ElMessage.warning('请绘制至少三个不同的点，轮廓边界需要闭合且不能自交')
@@ -326,7 +330,7 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
     }
     const currentGesture = gesture
     try {
-      const operations = buildToolOperations(tool.value, outline, generateId(tool.value), geometryContext(scene.document.blueprint))
+      const operations = buildToolOperations(tool.value, outline, generateId(tool.value), geometryContext(scene.resolvedBlueprint))
       const saved = await commit(operations, `绘制${activeTool.value.label}`, operationSelection(operations))
       if (saved && gesture === currentGesture) points.value = []
       return saved

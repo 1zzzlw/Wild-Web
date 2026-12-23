@@ -11,6 +11,7 @@
  */
 
 import type { ComponentSpec, ProceduralMaterial } from 'wild-core/types'
+import type { RecipeParam } from 'wild-core/compiler'
 import type {
   MaterialEnvironmentResponse,
   SurfaceFamily,
@@ -20,6 +21,7 @@ export type { ComponentSpec } from 'wild-core/types'
 
 export interface Blueprint {
   meta: BlueprintMeta
+  levels?: Record<string, { height: number; above?: string; elevation?: number }>
   geometry: GeometrySection
   materials?: Record<string, MaterialDef>
   assets?: Record<string, PBRTextureSetAsset>
@@ -39,6 +41,8 @@ export interface BlueprintMeta {
 export interface GeometrySection {
   elements: GeometryElement[]
   components?: ComponentSpec[]
+  rooms?: Array<{ id: string; name?: string; floor: string; polygon: [number, number][]; doors?: string[]; stairs?: string[]; entrance?: string }>
+  assemblies?: Record<string, { params?: Record<string, RecipeParam>; host?: 'wall' | 'position'; elements: unknown[] }>
   templates?: Record<string, GeometryElement>
   instances?: InstanceRef[]
   placements?: Placement[]
@@ -210,7 +214,7 @@ export interface InstanceRef {
 export interface Placement {
   id: string
   template: string
-  region: unknown
+  region?: unknown
   spacing?: number
   [key: string]: unknown
 }

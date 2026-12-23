@@ -35,6 +35,7 @@ export interface ScenePatch {
 }
 
 export type SceneOperation =
+  | { op: 'update_level'; id: string; height: number }
   | AddElementOperation
   | UpdateElementOperation
   | RemoveElementOperation
@@ -159,6 +160,10 @@ export interface SetEditorMetaOperation {
 export interface ValidationIssue {
   level: 'error' | 'warning'
   message: string
+  code?: string
+  expected?: number
+  actual?: number
+  deviation?: number
   path?: string
   elementId?: string
 }

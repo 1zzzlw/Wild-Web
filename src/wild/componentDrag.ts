@@ -12,6 +12,17 @@ import { buildGeometryRelationIndex, collectGeometryDependents, getGeometryRefer
 import type { Blueprint } from '../types/blueprint'
 import type { SceneOperation } from '../types/scenePatch'
 import { expandItemSelection, selectedItemGroup } from './itemGroups'
+import { resolveSceneDesign } from './compileSceneComponents'
+
+type WallAnchor = { offset?: number; normalOffset?: number; sillHeight: number } & (
+  | { horizontal: 'start' | 'center' | 'end' }
+  | { horizontal: 'ratio'; ratio: number }
+  | { horizontal: 'alignTo'; alignTo: string }
+)
+
+export function getWallAnchor(item: ComponentSpec | GeometryElement | null | undefined) {
+  return item && 'anchor' in item ? item.anchor as WallAnchor : undefined
+}
 
 /** 将视口中的世界坐标位移转换为组件蓝图字段更新。 */
 export function createComponentTranslationChanges(
@@ -24,7 +35,7 @@ export function createComponentTranslationChanges(
   }
   const editing = getComponentCompiler(component.type)?.editing
   const reference = getGeometryReferences(component)[0]
-  if (reference?.coordinates === 'wall' && 'from' in component) {
+  if (reference?.coordinates === 'wall' && 'from' in component && component.from) {
     const host = elements.find(item => isRecord(item) && item.id === reference.targetId) as WallParams | undefined
     if (component.type === 'opening' && host?.curve
       && (Array.isArray(host.curve) ? host.curve : [host.curve]).some(curve => curve.type !== 'line')) {
@@ -73,22 +84,37 @@ export function createGeometryTranslationOperations(
   selectedIds: readonly string[],
   delta: Vec3,
 ): SceneOperation[] {
-  const components = blueprint.geometry.components || []
-  const elements = blueprint.geometry.elements as unknown as GeometryElement[]
+  const source = buildGeometryRelationIndex(blueprint.geometry)
+  const { geometry } = resolveSceneDesign(blueprint).blueprint
+  const components = geometry.components || []
+  const elements = geometry.elements as unknown as GeometryElement[]
   const componentIds = new Set(components.map(item => item.id))
   const items = new Map<string, ComponentSpec | GeometryElement>([...elements, ...components].map(item => [item.id, item]))
-  const affected = getGeometryTranslationIds(blueprint, selectedIds)
+  const affected = getGeometryTranslationIds(blueprint, selectedIds, source)
   const itemPartIds = new Set(selectedItemGroup(blueprint, expandItemSelection(blueprint, selectedIds))?.[1].elements || [])
   const operations = [...affected].filter(id => items.has(id)).flatMap(id => {
     const item = items.get(id)!
+    const authored = source.items.get(id) as GeometryElement | ComponentSpec
     if (item.type === 'solid' && item.kind === 'boolean') return []
     const inherited = getGeometryReferences(item).find(ref => affected.has(ref.targetId))
     if (inherited?.coordinates === 'surface' || inherited?.field === 'parentFloor') return []
+    if (authored.type === 'railing' && 'followHole' in authored && authored.followHole) {
+      throw new Error('栏杆跟随楼板洞口，请调整洞口或栏杆偏移')
+    }
+    if ((authored.type === 'wall' || authored.type === 'floor') && 'level' in authored && authored.level && Math.abs(delta[1]) > 1e-7) {
+      throw new Error('构件已绑定楼层，请在楼层菜单调整层高')
+    }
+    const anchor = getWallAnchor(authored)
+    if (anchor && inherited?.coordinates === 'wall') return []
     const changes = itemPartIds.has(id)
       ? createItemPartTranslationChanges(item as GeometryElement, delta)
-      : inherited?.coordinates === 'wall' && 'from' in item
+      : inherited?.coordinates === 'wall' && 'from' in item && item.from
       ? { from: [item.from[0], item.from[1] + delta[1], item.from[2]] }
-      : createComponentTranslationChanges(item, inherited?.field === 'parentRoof' ? [0, 0, 0] : delta, elements)
+      : createComponentTranslationChanges(item.type === 'wall' || anchor ? item : authored,
+          inherited?.field === 'parentRoof' ? [0, 0, 0] : delta, elements)
+    if (authored.type === 'wall' && 'level' in authored && authored.level && isVec3(changes.from) && isVec3(changes.to)) {
+      return [{ op: 'update_element' as const, id, changes: wallPlanChanges(changes.from, changes.to, changes.curve) }]
+    }
     if (!inherited && isWallOpening(item) && isVec3(changes.from)) {
       const wall = items.get(item.parentWall)
       if (wall?.type === 'wall') {
@@ -98,17 +124,28 @@ export function createGeometryTranslationOperations(
           Math.max(bottom, Math.min(top - item.height, changes.from[1])), item.from[2]]
         if (from.every((value, index) => Math.abs(value - item.from[index]!) < 1e-7)) return []
         changes.from = from
+        if (anchor) {
+          // 起边、终边和中心的正方向不同。目标窗随同移动时保留相对对齐量。
+          const follows = anchor.horizontal === 'alignTo' && affected.has(anchor.alignTo)
+          const along = follows ? 0 : (from[0] - item.from[0]) * (anchor.horizontal === 'end' ? -1 : 1)
+          changes.anchor = { ...anchor, offset: (anchor.offset ?? 0) + along, sillHeight: from[1] - bottom }
+        }
       }
     }
     return [{ op: componentIds.has(id) ? 'update_component' as const : 'update_element' as const, id, changes }]
   })
   const nextItems = new Map(items)
   for (const { id, changes } of operations) nextItems.set(id, { ...items.get(id)!, ...changes })
-  for (const { id } of operations) {
+  for (const { id, changes } of operations) {
     const item = nextItems.get(id)
     if (isWallOpening(item) && !affected.has(item.parentWall)) assertUnoccupiedWallOpening(item, nextItems.values())
+    if (changes.anchor) delete changes.from
   }
   return operations
+}
+
+function wallPlanChanges(from: Vec3, to: Vec3, curve?: unknown): Record<string, unknown> {
+  return { start: [from[0], from[2]], end: [to[0], to[2]], ...(curve ? { curve } : {}) }
 }
 
 interface WallOpening {
@@ -144,8 +181,8 @@ export function findOverlappingWallOpening(opening: Omit<WallOpening, 'type'>, i
 }
 
 /** Preview and commit share the same transitive affected set, even for unchanged local fields. */
-export function getGeometryTranslationIds(blueprint: Blueprint, selectedIds: readonly string[]): Set<string> {
-  const index = buildGeometryRelationIndex(blueprint.geometry)
+export function getGeometryTranslationIds(blueprint: Blueprint, selectedIds: readonly string[],
+  index = buildGeometryRelationIndex(blueprint.geometry)): Set<string> {
   const movable = expandItemSelection(blueprint, selectedIds).filter(id => {
     const item = index.items.get(id)
     return item && (item as { draggable?: boolean }).draggable !== false
@@ -188,6 +225,7 @@ export function planGeometryRotation(
   const element = blueprint.geometry.elements.find(item => item.id === id) as GeometryElement | undefined
   const item = component || element
   if (!item || (component && component.draggable === false)) return
+  if (item.type === 'railing' && 'followHole' in item && item.followHole) return
   const relations = buildGeometryRelationIndex(blueprint.geometry)
   const attached = collectGeometryDependents(relations, [id])
   if (attached.size > 1 && (item.type === 'floor' || item.type === 'roof')) return
@@ -223,14 +261,17 @@ export function planGeometryRotation(
     || item.type === 'floor' || item.type === 'ramp') {
     if (('curve' in item && item.curve && (Array.isArray(item.curve) || item.curve.type !== 'line'))
       || (item.type === 'floor' && (!item.to || item.shape === 'circle'))) return
-    const from = item.from
-    const to = item.to
-    if (!to) return
+    const wall = item.type === 'wall' && 'level' in item && item.level
+      ? resolveSceneDesign(blueprint).blueprint.geometry.elements.find(element => element.id === id) as unknown as WallParams | undefined
+      : undefined
+    const from = wall?.from ?? item.from
+    const to = wall?.to ?? item.to
+    if (!from || !to) return
     const center: Vec3 = [(from[0] + to[0]) / 2, 0, (from[2] + to[2]) / 2]
     pivot = center
     const rotatedFrom = rotateQuarter(from, center)
     const rotatedTo = rotateQuarter(to, center)
-    changes = item.type === 'floor'
+    changes = wall ? wallPlanChanges(rotatedFrom, rotatedTo) : item.type === 'floor'
       ? {
           from: [Math.min(rotatedFrom[0], rotatedTo[0]), from[1], Math.min(rotatedFrom[2], rotatedTo[2])],
           to: [Math.max(rotatedFrom[0], rotatedTo[0]), to[1], Math.max(rotatedFrom[2], rotatedTo[2])],
