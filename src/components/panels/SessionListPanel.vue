@@ -55,7 +55,7 @@
               <el-dropdown-item :disabled="session.locked" @click="renameSession(session)">重命名</el-dropdown-item>
               <el-dropdown-item v-if="session.filename" :disabled="session.locked || busy || assigning || !!categoriesError"
                 @click="assignCategory(session)">更改分类</el-dropdown-item>
-              <el-dropdown-item v-if="!session.filename || auth.isAdmin" :disabled="session.locked" @click="deleteSession(session.session_id)"
+              <el-dropdown-item v-if="!session.filename || auth.isAdmin" :disabled="session.locked || busy" @click="deleteSession(session.session_id)"
                 class="danger-item">删除</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -80,6 +80,7 @@ import { ref, computed, h, onActivated, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Check, Plus, Search, WarningFilled } from '@element-plus/icons-vue'
 import { useAgentStore, formatRelativeTime } from '../../stores/agentStore'
+import { agentBridge } from '../../agent/agentBridge'
 import type { SessionInfo } from '../../types/agent'
 import { useWorkspaceStore } from '../../stores/workspaceStore'
 import { workspaceApi } from '../../services/workspaceApi'
@@ -178,19 +179,21 @@ async function selectSession(sessionId: string) {
 async function deleteSession(sessionId: string) {
   try {
     await ElMessageBox.confirm(
-      '删除后将永久移除该会话、对话记录及蓝图文件，不可恢复。确定继续？',
+      '删除后将永久移除该会话、对话记录、AI 生成任务记录及蓝图文件，不可恢复。确定继续？',
       '确认删除',
       { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
     )
   } catch {
     return
   }
+  if (busy.value) return
   const deleted = await workspaceApi.deleteSession(sessionId)
   if (!deleted.ok) {
     ElMessage.error(deleted.error || '服务器删除失败，会话仍然保留')
     return
   }
   const wasCurrentSession = sessionId === agentStore.currentSessionId
+  agentBridge.forgetSession(sessionId)
   void workspace.discardLocalDraft(sessionId)
   agentStore.removeSession(sessionId)
   void workspace.restoreSessions()

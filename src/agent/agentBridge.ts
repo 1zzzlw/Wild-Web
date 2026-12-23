@@ -70,6 +70,8 @@ export class AgentBridge {
   private lastEventSequences = new Map<string, number>()
   /** 产物加载与正式回复可能紧邻到达；回复必须等产物处理完再落盘。 */
   private artifactTasks = new Map<string, Promise<boolean>>()
+  private deletedSessions = new Set<string>()
+  private deletedRequests = new Set<string>()
   constructor(url?: string) {
     this.connection = new WebSocketConnection<AgentMessage>({
       url: () => url ?? sameOriginWebSocketUrl('/ws/agent'),
@@ -102,6 +104,8 @@ export class AgentBridge {
       this.requestContexts.clear()
       this.lastEventSequences.clear()
       this.artifactTasks.clear()
+      this.deletedSessions.clear()
+      this.deletedRequests.clear()
       this.accountId = auth.user?.id
     }
     if (this.ws?.readyState === WebSocket.OPEN) {
@@ -111,7 +115,25 @@ export class AgentBridge {
     this.connection.connect()
   }
 
+  forgetSession(sessionId: string) {
+    this.deletedSessions.add(sessionId)
+    for (const turn of useAgentStore().getTurnsForSession(sessionId)) {
+      this.deletedRequests.add(turn.request_id)
+      this.lastEventSequences.delete(turn.request_id)
+      this.artifactTasks.delete(turn.request_id)
+    }
+    for (const [requestId, context] of this.requestContexts) {
+      if (context.sessionId !== sessionId) continue
+      this.deletedRequests.add(requestId)
+      this.lastEventSequences.delete(requestId)
+      this.artifactTasks.delete(requestId)
+      this.requestContexts.delete(requestId)
+    }
+  }
+
   private receive(message: AgentMessage) {
+    if ('session_id' in message && message.session_id && this.deletedSessions.has(message.session_id)) return
+    if ('request_id' in message && message.request_id && this.deletedRequests.has(message.request_id)) return
     const agentStore = useAgentStore()
     if (message.protocol_version !== AGENT_PROTOCOL_VERSION) {
       agentStore.addSystemMessage(
@@ -608,6 +630,7 @@ export class AgentBridge {
     const context = this.requestContexts.get(message.request_id)
     const sessionId = message.session_id || context?.sessionId || agentStore.currentSessionId
     const artifactSucceeded = await (this.artifactTasks.get(message.request_id) || Promise.resolve(true))
+    if (this.deletedSessions.has(sessionId)) return
     agentStore.addAgentMessageForTurn(
       sessionId,
       message.request_id,
@@ -645,6 +668,7 @@ export class AgentBridge {
     let fileLoaded = false
     try {
       const blueprint = await fetchGeneratedBlueprint(fileUrl, message.request_id)
+      if (this.deletedSessions.has(targetSessionId)) return false
 
       if (!blueprint || typeof blueprint !== 'object' || Array.isArray(blueprint)) {
         throw new Error('响应不是蓝图 JSON 对象')
@@ -684,6 +708,7 @@ export class AgentBridge {
       }
       const reconstructed = await sceneStore.loadBlueprint(
         typedBlueprint, name)
+      if (this.deletedSessions.has(targetSessionId)) return false
       if (!reconstructed) {
         const entity = sceneStore.reconstructed
         const reconstructionErrors = entity?.diagnostics.filter(item => item.level === 'error') || []
@@ -710,6 +735,7 @@ export class AgentBridge {
       agentStore.setBlueprintLoaded(filename)
       return true
     } catch (err) {
+      if (this.deletedSessions.has(targetSessionId)) return false
       console.error('[AgentBridge] 拉取蓝图失败:', err)
       agentStore.addSystemMessageForTurn(
         targetSessionId,
@@ -724,6 +750,7 @@ export class AgentBridge {
   }
 
   private async syncConversationState(sessionId: string): Promise<void> {
+    if (this.deletedSessions.has(sessionId)) return
     const agentStore = useAgentStore()
     await Promise.all([
       workspaceApi.syncMessagesToServer(sessionId, agentStore.getMessagesForSession(sessionId)),
