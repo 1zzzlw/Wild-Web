@@ -37,7 +37,7 @@ import LoginGate from '../components/auth/LoginGate.vue'
 import { useAuthStore } from '../stores/authStore'
 import { usePresenceStore } from '../extensions/presence/store'
 import { presenceConnection } from '../extensions/presence/connection'
-import { isGuestPanel, useUIStore, PANEL_SHORTCUTS } from '../stores/uiStore'
+import { useUIStore, PANEL_SHORTCUTS } from '../stores/uiStore'
 import { useSceneStore } from '../stores/sceneStore'
 import { useHistoryStore } from '../stores/historyStore'
 import { useWorkspaceStore } from '../stores/workspaceStore'
@@ -84,35 +84,24 @@ watch(() => editor.view, view => {
   ui.flightCameraActive = false
 })
 function enterEditor() {
-  if (editorReady.value || !auth.user) return
+  if (editorReady.value || !auth.user || workbenchDisposed) return
+  agentBridge.disconnect()
+  workspace.initializeEmptyScene()
+  editor.cancelDraft()
+  roaming.stop()
+  editor.setView('3d')
+  ui.flightCameraActive = false
+  ui.openPanel(auth.canEdit ? 'aiChat' : 'sceneTree')
   editorReady.value = true
   presence.setVisitorName(auth.user.username)
-  if (!auth.canEdit && !isGuestPanel(ui.activePanel)) {
-    const wasOpen = ui.panelOpen
-    ui.openPanel('sceneTree')
-    ui.panelOpen = wasOpen
-  }
-  scene.document = scene.createEmptyDocument()
-  const accountId = auth.user.id
   presenceConnection.disconnect()
   presenceConnection.connect()
-  agentBridge.disconnect()
   if (auth.canEdit) agentBridge.connect()
-  void workspace.restoreSessions().catch(error => console.error('恢复会话失败', error)).then(() => {
-    if (!workbenchDisposed && auth.canEdit && auth.user?.id === accountId) agentBridge.connect()
-  })
 }
 watch(() => auth.user, (user, previous) => {
   if (user) {
-    if (editorReady.value && (user.id !== previous?.id || user.role !== previous?.role)) {
-      presence.setVisitorName(user.username)
-      presenceConnection.disconnect()
-      presenceConnection.connect()
-      agentBridge.disconnect()
-      if (auth.canEdit) agentBridge.connect()
-    } else {
-      enterEditor()
-    }
+    if (user.id !== previous?.id || user.role !== previous?.role) editorReady.value = false
+    enterEditor()
   } else if (editorReady.value) {
     editorReady.value = false
     agentBridge.disconnect()
@@ -189,7 +178,7 @@ async function handleKeydown(event: KeyboardEvent) {
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
   document.addEventListener('fullscreenchange', syncFullscreen)
-  await auth.restore()
+  if (!auth.initialized) await auth.restore()
   if (workbenchDisposed) return
   if (auth.user) enterEditor()
   else presenceConnection.connect()

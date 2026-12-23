@@ -40,7 +40,7 @@
  * 
  */
 
-import { useAgentStore } from '../stores/agentStore'
+import { compactSessionTitle, useAgentStore } from '../stores/agentStore'
 import { ElMessage } from 'element-plus'
 import { useSceneStore } from '../stores/sceneStore'
 import { useSelectionStore } from '../stores/selectionStore'
@@ -169,6 +169,11 @@ export class AgentBridge {
     if (!sceneStore.document) {
       agentStore.addSystemMessage('无场景文档')
       return null
+    }
+
+    if (!message.trim() || sceneStore.isLoading || sceneStore.isCommitting || sceneStore.isReconstructing) return null
+    if (!agentStore.currentSessionId) {
+      agentStore.switchToSession(agentStore.createSession(compactSessionTitle(message)))
     }
 
     const sceneSummary = generateSceneSummary(sceneStore.document.blueprint)
@@ -553,7 +558,7 @@ export class AgentBridge {
         lastEventSeq: this.lastEventSequences.get(requestId) || 0,
       })
     }
-    if (!targets.has(agentStore.currentSessionId)) {
+    if (agentStore.currentSessionId && !targets.has(agentStore.currentSessionId)) {
       // 页面刷新后从持久化 Turn 找回 request_id；即使服务端已经完成，也能精确补发。
       const runningTurn = [...agentStore.getTurnsForSession(agentStore.currentSessionId)]
         .reverse()

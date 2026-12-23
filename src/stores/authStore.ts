@@ -61,6 +61,23 @@ export const useAuthStore = defineStore('auth', () => {
     return (await http.post<{ resend_after: number; expires_in: number }>('/api/auth/email-code', { email })).data
   }
 
+  async function sendPasswordResetCode(email: string) {
+    return (await http.post<{ resend_after: number; expires_in: number }>(
+      '/api/auth/password-reset/email-code', { email },
+    )).data
+  }
+
+  async function verifyPasswordResetCode(email: string, code: string) {
+    return (await http.post<{ reset_token: string; expires_in: number }>(
+      '/api/auth/password-reset/verify', { email, code },
+    )).data
+  }
+
+  async function resetPassword(body: { email: string; reset_token: string; password: string; confirm_password: string }) {
+    await http.post('/api/auth/password-reset', body)
+    adoptUser(null)
+  }
+
   async function register(body: { username: string; email: string; password: string; confirm_password: string; code: string }) {
     adoptUser((await http.post<LoginUser>('/api/auth/register', body)).data)
     initialized.value = true
@@ -80,5 +97,5 @@ export const useAuthStore = defineStore('auth', () => {
     adoptUser(null)
   }
 
-  return { user, initialized, canEdit, isGuest, isAdmin, hasQuota, updateUsage, refresh, login, sendEmailCode, register, restore, logout }
+  return { user, initialized, canEdit, isGuest, isAdmin, hasQuota, updateUsage, refresh, login, sendEmailCode, register, sendPasswordResetCode, verifyPasswordResetCode, resetPassword, restore, logout }
 })

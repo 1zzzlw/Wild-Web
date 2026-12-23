@@ -89,6 +89,18 @@ export const useSceneStore = defineStore('scene', () => {
     }
   }
 
+  function resetToEmpty() {
+    cancelReconstruction()
+    clearTextureLoadRecords()
+    reconstructed.value = null
+    editPreview.value = null
+    validationIssues.value = []
+    isLoading.value = false
+    document.value = createEmptyDocument()
+    useSelectionStore().clearSelection()
+    useSelectionStore().setHovered(null)
+  }
+
   // 加载蓝图文件，导入文件
   // revision 参数可选：AI 生成/会话内刷新时传入当前 revision 以保持版本连续性，
   // 否则回退到蓝图 editor 元数据中的记录（无则从 1 开始），保证后续 patch base_revision 匹配。
@@ -302,6 +314,7 @@ export const useSceneStore = defineStore('scene', () => {
     canModify,
     canModifyManually,
     createEmptyDocument,
+    resetToEmpty,
     loadBlueprint,
     applyPatch,
     restoreBlueprint,

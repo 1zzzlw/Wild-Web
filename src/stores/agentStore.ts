@@ -69,7 +69,7 @@ function newSessionId(): string {
   return 'session_' + Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
 }
 
-function compactSessionTitle(name: string, maxLength = 16): string {
+export function compactSessionTitle(name: string, maxLength = 16): string {
   const normalized = String(name || '').replace(/\s+/g, '')
   if (!normalized) return '未命名建筑'
   const firstClause = normalized.split(/[：:，,；;。\n]/).find(Boolean) || normalized
@@ -200,7 +200,7 @@ export const useAgentStore = defineStore('agent', () => {
 
   // ── 当前会话 ──
   const session = ref<AgentSession>({
-    session_id: newSessionId(),
+    session_id: '',
     messages: [],
     connected: false
   })
@@ -262,8 +262,8 @@ export const useAgentStore = defineStore('agent', () => {
   function addMessage(message: ChatMessage) {
     if (session.value.messages.some(existing => existing.id === message.id)) return
     session.value.messages.push(message)
-    // 即时持久化到 localStorage
-    saveMessagesToLocal(currentSessionId.value, session.value.messages)
+    // 未选择会话时，连接提示仅显示在当前面板。
+    if (currentSessionId.value) saveMessagesToLocal(currentSessionId.value, session.value.messages)
   }
 
   function addMessageToSession(sessionId: string, message: ChatMessage) {
@@ -913,8 +913,9 @@ export const useAgentStore = defineStore('agent', () => {
   }
 
   function resetSession() {
+    currentSessionId.value = ''
     session.value = {
-      session_id: newSessionId(),
+      session_id: '',
       messages: [],
       connected: false
     }
@@ -925,6 +926,8 @@ export const useAgentStore = defineStore('agent', () => {
     currentStep.value = ''
     turnsBySession.value = {}
     clearThinkingState()
+    clearExecutionState()
+    pipelineSteps.value = []
     blueprintLoaded.value = false
     lastBlueprintPath.value = ''
   }

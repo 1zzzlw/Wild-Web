@@ -113,7 +113,7 @@ async function loadCategories() {
 }
 onMounted(() => {
   void loadCategories()
-  if (workspace.sessionListReady && !workspace.sessionListLoading) void workspace.restoreSessions()
+  if (!workspace.sessionListLoading) void workspace.restoreSessions()
 })
 onActivated(loadCategories)
 function applyFilters() {

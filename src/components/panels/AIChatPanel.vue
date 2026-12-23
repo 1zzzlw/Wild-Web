@@ -120,7 +120,7 @@
       </template>
 
       <div v-if="visibleContentCount === 0" class="content-empty">
-        当前筛选条件下没有内容
+        {{ agentStore.currentSessionId ? '当前筛选条件下没有内容' : '描述你想设计的建筑，发送消息后将自动创建会话。' }}
       </div>
 
       <!-- 兼容没有 request_id 的旧后端事件。 -->
@@ -431,6 +431,7 @@ const canSend = computed(() =>
   && agentStore.connectionStatus === 'connected'
   && !hasRunningTurn.value
   && auth.hasQuota('ai')
+  && !!sceneStore.document && !sceneStore.isLoading && !sceneStore.isCommitting && !sceneStore.isReconstructing
 )
 
 const sendButtonTitle = computed(() => {

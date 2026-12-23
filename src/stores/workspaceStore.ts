@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox, ElOption, ElRadio, ElRadioGroup, ElSelect } fr
 import 'element-plus/es/components/radio/style/css'
 import 'element-plus/es/components/radio-group/style/css'
 import { workspaceApi } from '../services/workspaceApi'
+import { agentBridge } from '../agent/agentBridge'
 import { performanceSession, recordBlueprintTransfer } from '../renderer/performanceSession'
 import { useAgentStore } from './agentStore'
 import { useSceneStore } from './sceneStore'
@@ -46,8 +47,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     serverSessionIds.value.clear()
     cancelSessionLoad()
     const agent = useAgentStore()
-    agent.currentSessionId = ''
+    agent.resetSession()
     agent.sessions = []
+    pendingImport = undefined
+    sessionSearch.value = ''
+    sessionCategory.value = -1
   }, { flush: 'sync' })
 
   const visibleSessions = computed(() => {
@@ -101,6 +105,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     scene.isLoading = false
   }
 
+  function initializeEmptyScene() {
+    cancelSessionLoad()
+    const agent = useAgentStore()
+    agent.resetSession()
+    if (useAuthStore().canEdit) agent.replaceSessions(agent.sessions)
+    pendingImport = undefined
+    useHistoryStore().clear()
+    useSceneStore().resetToEmpty()
+  }
+
   /** 蓝图优先显示，聊天记录独立恢复；离开会话后取消未完成的加载。 */
   async function openSession(sessionId: string): Promise<boolean> {
     const scene = useSceneStore()
@@ -136,7 +150,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       void workspaceApi.fetchSessionMessages(sessionId, controller.signal).then(messages => {
         if (messages && current()) agent.mergeMessagesForSession(sessionId, messages)
       })
-      void workspaceApi.fetchSessionTurns(sessionId, controller.signal).then(turns => {
+      const turnsLoaded = workspaceApi.fetchSessionTurns(sessionId, controller.signal).then(turns => {
         if (turns && current()) agent.mergeTurnsForSession(sessionId, turns)
       })
       useHistoryStore().clear()
@@ -156,6 +170,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       }
       await loading
       if (!current()) return false
+      void turnsLoaded.then(() => {
+        if (current() && useAuthStore().canEdit) agentBridge.connect()
+      })
       return true
     } finally {
       if (current()) scene.isLoading = false
@@ -174,13 +191,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (!append) sessionNextCursor.value = null
 
     const agent = useAgentStore()
-    const shouldRestore = !sessionListReady.value && !agent.currentSessionId
-    const lastId = shouldRestore ? agent.getLastSessionId() : null
     const page = await workspaceApi.fetchSessionList({
       cursor: cursor ?? undefined,
       search: sessionSearch.value,
       category: sessionCategory.value,
-      resume: shouldRestore ? lastId ?? '' : undefined,
     }, controller.signal)
     if (pageLoad !== controller) return
     pageLoad = null
@@ -194,8 +208,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const known = new Map(agent.sessions.map(info => [info.session_id, info]))
     const ids = append ? pageSessionIds.value : new Set<string>()
     for (const item of page.items) ids.add(item.session_id)
-    const summaries = page.resume_session ? [...page.items, page.resume_session] : page.items
-    for (const item of summaries) {
+    for (const item of page.items) {
       const previous = known.get(item.session_id)
       known.set(item.session_id, {
         ...previous,
@@ -210,11 +223,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     sessionNextCursor.value = page.next_cursor
     sessionListReady.value = true
 
-    // 列表和恢复目标各自确定，筛选和分页不会改变已打开的会话。
-    if (!shouldRestore || agent.currentSessionId || sessionLoad) return
-    const target = (lastId && known.get(lastId)) || page.resume_session || agent.sessions[0]
-    if (target) await openSession(target.session_id)
-    else await newScene()
   }
 
   function filterSessions(search: string, category: number) {
@@ -295,10 +303,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     cancelSessionLoad()
     const agent = useAgentStore()
     agent.switchToSession(agent.createSession())
+    pendingImport = undefined
     useHistoryStore().clear()
-    useSelectionStore().clearSelection()
-    const empty = scene.createEmptyDocument()
-    await scene.loadBlueprint(empty.blueprint, empty.name, undefined, false)
+    scene.resetToEmpty()
     return true
   }
 
@@ -442,7 +449,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   return {
     isSaving, isImporting, saveScene, newScene, importFile, openSession, discardLocalDraft,
-    restoreSessions, filterSessions, isServerSession, visibleSessions, sessionSearch, sessionCategory,
+    initializeEmptyScene, restoreSessions, filterSessions, isServerSession, visibleSessions, sessionSearch, sessionCategory,
     sessionListReady, sessionListLoading, sessionListError, sessionNextCursor,
   }
 })
