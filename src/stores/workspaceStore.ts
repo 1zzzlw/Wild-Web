@@ -15,6 +15,7 @@ import type { Blueprint } from '../types/blueprint'
 import { hasSceneDesign, sceneDesignError } from '../wild/compileSceneComponents'
 import { validateBlueprint } from '../wild/sceneValidator'
 import { parseWildBlueprint } from '../renderer/wildCoreAdapter'
+import { pickSessionBlueprintMeta } from '../wild/blueprintMeta'
 import { playUISound } from '../utils/uiSound'
 import { useAuthStore } from './authStore'
 import { listBuildingCategories } from '../services/buildingCategories'
@@ -214,6 +215,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         ...previous,
         ...item,
         filename: item.filename || undefined,
+        author: item.author ?? undefined,
+        style: item.style ?? undefined,
+        blueprint_type: item.blueprint_type ?? undefined,
         status: previous?.status === 'generating' ? 'generating' : item.status,
       })
       serverSessionIds.value.add(item.session_id)
@@ -270,6 +274,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       const elements = blueprint.geometry.elements?.length || 0
       const components = blueprint.geometry.components?.length || 0
       agent.updateSessionInfo(sessionId, blueprint.meta.name || doc.name, elements + components, components)
+      const savedInfo = agent.sessions.find(item => item.session_id === sessionId)
+      if (savedInfo) Object.assign(savedInfo, pickSessionBlueprintMeta(blueprint.meta))
       agent.setSessionSaved(sessionId)
       if (imported) {
         const session = agent.sessions.find(item => item.session_id === sessionId)

@@ -438,6 +438,9 @@ export interface SessionInfo {
   locked?: boolean
   name: string           // 从 blueprint.meta.name 提取
   building_type?: string // 建筑类型（如 "chinese_courtyard", "modern_house"）
+  author?: string | null  // 从 blueprint.meta.author 提取
+  style?: string | null   // 从 blueprint.meta.style 提取
+  blueprint_type?: string | null // 从 blueprint.meta.type 提取（building / avatar / asset / scene）
   category_id?: number | null
   created_at: number
   updated_at: number

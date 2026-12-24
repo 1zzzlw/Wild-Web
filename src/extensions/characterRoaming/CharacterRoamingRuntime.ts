@@ -4,6 +4,7 @@ import { RobotAvatar } from './RobotAvatar'
 import type { RoamingCollisionWorld } from './RoamingCollisionWorld'
 import type { BuildingApproach } from '../../renderer/buildingApproach'
 import type { CharacterView } from './store'
+import type { RegionLocator, RegionMatch } from './regionLocator'
 import { elementBehaviorLabel } from '../../renderer/elementBehaviorRuntime'
 
 interface RoamingOptions {
@@ -25,6 +26,8 @@ interface RoamingOptions {
   onViewChange: (view: CharacterView) => void
   onFlightChange?: (flying: boolean) => void
   onTargetChange: (label: string) => void
+  regions?: RegionLocator
+  onRegionChange?: (region: RegionMatch | null) => void
   onMessage: (message: string) => void
   requestRender: () => void
 }
@@ -75,6 +78,8 @@ export class CharacterRoamingRuntime {
   private nextTargetCheck = 0
   private targetPending = true
   private targetLabel = ''
+  private readonly lastRegionCheck = { x: Infinity, feetY: Infinity, z: Infinity, revision: -1 }
+  private region: RegionMatch | null = null
   private disposed = false
   avatarChanged = false
 
@@ -91,6 +96,7 @@ export class CharacterRoamingRuntime {
     this.robot = new RobotAvatar(options.requestRender)
     options.scene.add(this.robot.root)
     this.spawn()
+    this.updateRegion(true)
     options.camera.near = 0.04
     options.camera.fov = 65
     options.camera.updateProjectionMatrix()
@@ -169,6 +175,7 @@ export class CharacterRoamingRuntime {
     this.syncAvatar(0)
     this.updateCamera(true)
     this.targetPending = true
+    this.updateRegion(true)
     this.options.requestRender()
   }
 
@@ -358,6 +365,7 @@ export class CharacterRoamingRuntime {
     if (Math.abs(this.cameraStepOffset) < 1e-5) this.cameraStepOffset = 0
     this.avatarChanged = this.syncAvatar(elapsed)
     const cameraChanged = this.updateCamera(worldChanged)
+    this.updateRegion()
     this.targetPending ||= cameraChanged || worldChanged
     const now = performance.now()
     if (this.targetPending && now >= this.nextTargetCheck) {
@@ -519,6 +527,24 @@ export class CharacterRoamingRuntime {
     return first?.object.userData.interaction ? first.object as THREE.Mesh : null
   }
 
+  private updateRegion(force = false): void {
+    const regions = this.options.regions
+    if (!regions) return
+    const { x, y, z } = this.body.start
+    const feetY = y - RADIUS
+    const last = this.lastRegionCheck
+    if (!force && last.revision === regions.revision && Math.abs(x - last.x) < 0.01 && Math.abs(z - last.z) < 0.01
+      && Math.abs(feetY - last.feetY) < 0.05) return
+    last.x = x
+    last.feetY = feetY
+    last.z = z
+    last.revision = regions.revision
+    const region = regions.locate(x, feetY, z)
+    if (region?.key === this.region?.key && region?.label === this.region?.label) return
+    this.region = region
+    this.options.onRegionChange?.(region)
+  }
+
   private setTargetLabel(label: string): void {
     if (label === this.targetLabel) return
     this.targetLabel = label
@@ -552,5 +578,9 @@ export class CharacterRoamingRuntime {
     this.options.onLockChange(false)
     this.options.onFlightChange?.(false)
     this.options.onTargetChange('')
+    if (this.region) {
+      this.region = null
+      this.options.onRegionChange?.(null)
+    }
   }
 }

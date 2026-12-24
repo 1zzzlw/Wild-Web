@@ -49,6 +49,7 @@ import { agentEnabled, fetchGeneratedBlueprint } from '../services/agentApi'
 import { workspaceApi } from '../services/workspaceApi'
 import { WebSocketConnection, sameOriginWebSocketUrl } from '../services/websocketConnection'
 import { generateSceneSummary } from '../wild/sceneSummary'
+import { pickSessionBlueprintMeta } from '../wild/blueprintMeta'
 import { AGENT_PROTOCOL_VERSION, createUserMessageRequest } from './protocol'
 import type { AgentMessage, AgentReplyResponse, BlueprintGeneratedResponse, StopGenerationRequest } from '../types/agent'
 import type { Blueprint } from '../types/blueprint'
@@ -687,7 +688,10 @@ export class AgentBridge {
       agentStore.updateSessionInfo(targetSessionId, displayName, elementsCount + componentsCount, componentsCount)
       agentStore.setSessionSaved(targetSessionId)
       const sessionInfo = agentStore.sessions.find(session => session.session_id === targetSessionId)
-      if (sessionInfo) sessionInfo.filename = filename
+      if (sessionInfo) {
+        sessionInfo.filename = filename
+        Object.assign(sessionInfo, pickSessionBlueprintMeta(typedBlueprint.meta))
+      }
 
       // 用户在生成期间切换了会话时，不允许迟到结果覆盖当前画布。
       if (targetSessionId !== agentStore.currentSessionId) {

@@ -122,6 +122,7 @@ import { BlueprintAssemblyRuntime } from '../../renderer/blueprintAssemblyRuntim
 import type { SceneEditPreview } from '../../types/scene'
 import { CharacterRoamingRuntime } from '../../extensions/characterRoaming/CharacterRoamingRuntime'
 import { RoamingCollisionWorld } from '../../extensions/characterRoaming/RoamingCollisionWorld'
+import { createBlueprintRegions, RegionLocator } from '../../extensions/characterRoaming/regionLocator'
 import { useCharacterRoamingStore } from '../../extensions/characterRoaming/store'
 import type { PlanPoint } from '../../wild/floorPlan'
 import { useBoxSelection } from './useBoxSelection'
@@ -167,6 +168,7 @@ const boxSelection = useBoxSelection(selectInScreenBox)
 let flightCamera: FlightCamera | null = null
 let characterRoaming: CharacterRoamingRuntime | null = null
 let roamingCollision: RoamingCollisionWorld | null = null
+const roamingRegions = new RegionLocator()
 let roamingDocumentId: string | undefined
 const ROAMING_REACH = 8
 let roamingControlState: { orbitEnabled: boolean; transformEnabled: boolean } | null = null
@@ -560,6 +562,7 @@ function startCharacterRoaming() {
   try {
     roamingCollision ??= new RoamingCollisionWorld(sceneGroup, environmentGroundY)
     roamingDocumentId = sceneStore.document?.id
+    refreshRoamingRegions()
     characterRoaming = new CharacterRoamingRuntime({
       scene, world: roamingCollision, camera, canvas: renderer.domElement, view: roaming.view,
       approach: buildingApproach,
@@ -599,6 +602,8 @@ function startCharacterRoaming() {
       onViewChange: view => { roaming.view = view; markShadowsDirty() },
       onFlightChange: flying => { roaming.flying = flying; markShadowsDirty() },
       onTargetChange: label => { roaming.interactionLabel = label },
+      regions: roamingRegions,
+      onRegionChange: region => { roaming.region = region },
       onMessage: message => { roaming.message = message },
       requestRender: markNeedsRender,
     })
@@ -618,6 +623,7 @@ function stopCharacterRoaming() {
   if (!characterRoaming && !roamingControlState) return
   characterRoaming?.dispose()
   characterRoaming = null
+  roamingRegions.removeSource('editor:active-blueprint')
   roamingDocumentId = undefined
   if (controls && roamingControlState) controls.enabled = roamingControlState.orbitEnabled
   if (transformControls && roamingControlState) transformControls.enabled = roamingControlState.transformEnabled
@@ -1309,8 +1315,15 @@ function updateScene() {
 
 function refreshRoamingWorld(previousOrigin: THREE.Vector3 | null) {
   if (!previousOrigin || !characterRoaming || !sceneGroup) return
+  refreshRoamingRegions()
   roamingCollision = new RoamingCollisionWorld(sceneGroup, environmentGroundY)
   characterRoaming.replaceWorld(roamingCollision, sceneGroup.position.clone().sub(previousOrigin))
+}
+
+function refreshRoamingRegions() {
+  if (!sceneGroup) return
+  sceneGroup.updateWorldMatrix(true, false)
+  roamingRegions.setSource('editor:active-blueprint', createBlueprintRegions(sceneStore.resolvedBlueprint), sceneGroup.matrixWorld)
 }
 
 function renderedIds(ids: string[]) {

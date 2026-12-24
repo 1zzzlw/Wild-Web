@@ -36,6 +36,13 @@
               <span class="session-category">{{ categories.find(category => category.id === session.category_id)?.name || '未分类' }}</span>
               <el-icon v-if="session.session_id === agentStore.currentSessionId" aria-label="当前会话"><Check /></el-icon>
             </span>
+            <span v-if="sessionMetaTags(session).length" class="session-meta-tags" aria-label="蓝图元信息">
+              <span v-for="tag in sessionMetaTags(session)" :key="tag.key"
+                :class="['session-meta-tag', `meta-${tag.key}`]" :title="tag.title">
+                <span class="session-meta-label">{{ tag.label }}</span>
+                <span class="session-meta-value">{{ tag.value }}</span>
+              </span>
+            </span>
             <span class="session-presence" :class="{ occupied: presence.operatorsBySession[session.session_id]?.length }">
               {{ sessionPresenceText(session.session_id) }}
             </span>
@@ -88,6 +95,7 @@ import { listBuildingCategories, type BuildingCategory } from '../../services/bu
 import { useAuthStore } from '../../stores/authStore'
 import { useSceneStore } from '../../stores/sceneStore'
 import { usePresenceStore } from '../../extensions/presence/store'
+import { blueprintTypeLabel, pickSessionBlueprintMeta } from '../../wild/blueprintMeta'
 const auth = useAuthStore()
 const scene = useSceneStore()
 const presence = usePresenceStore()
@@ -224,6 +232,22 @@ async function renameSession(session: SessionInfo) {
   }
 }
 
+function sessionMetaTags(session: SessionInfo) {
+  const meta = pickSessionBlueprintMeta({
+    author: session.author,
+    style: session.style,
+    type: session.blueprint_type,
+  })
+  const tags: Array<{ key: string; label: string; value: string; title: string }> = []
+  if (meta.author) tags.push({ key: 'author', label: '作者', value: meta.author, title: `作者：${meta.author}` })
+  if (meta.blueprint_type) {
+    const label = blueprintTypeLabel(meta.blueprint_type)
+    tags.push({ key: 'type', label: '类型', value: label, title: `类型：${label}` })
+  }
+  if (meta.style) tags.push({ key: 'style', label: '风格', value: meta.style, title: `风格：${meta.style}` })
+  return tags
+}
+
 function statusLabel(status: SessionInfo['status']) {
   return { saved: '已保存', draft: '草稿', generating: '生成中' }[status]
 }
@@ -246,6 +270,41 @@ function sessionPresenceText(sessionId: string) {
 .session-category-error { margin-top: 8px; color: var(--studio-orange); font-size: 12px; }
 .session-category { flex: none; padding: 2px 6px; border-radius: 5px; background: var(--studio-hover); color: var(--studio-text); font-size: 11px; }
 .session-name-row .el-icon { color: var(--studio-accent); }
+.session-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+}
+.session-meta-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 1px solid var(--studio-border);
+  border-radius: 999px;
+  background: var(--studio-surface);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--studio-text);
+}
+.session-meta-label {
+  flex: none;
+  color: var(--studio-muted);
+}
+.session-meta-value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.meta-author .session-meta-value { color: var(--studio-accent); }
+.meta-type {
+  border-color: var(--studio-accent-border);
+  background: var(--studio-hover);
+}
+.meta-style .session-meta-value { color: var(--studio-orange); }
 .session-presence {
   display: block;
   margin-top: 4px;

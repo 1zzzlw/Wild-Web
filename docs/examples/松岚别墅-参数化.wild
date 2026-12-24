@@ -1,0 +1,993 @@
+{
+  "meta": {
+    "version": "1.0",
+    "type": "building",
+    "name": "松岚别墅 · 参数化",
+    "style": "现代坡屋顶别墅",
+    "seed": 2026
+  },
+  "levels": {
+    "L1": {"elevation": 0.18, "height": 3.05},
+    "L2": {"above": "L1", "height": 2.85}
+  },
+  "geometry": {
+    "elements": [
+      {
+        "type": "floor",
+        "id": "entry-platform",
+        "level": "L1",
+        "from": [4.0, 0, -1.5],
+        "to": [6.2, 0, 0],
+        "thickness": 0.18,
+        "material": "concrete"
+      },
+      {
+        "type": "floor",
+        "id": "floor-ground",
+        "level": "L1",
+        "from": [0, 0, 0],
+        "to": [12, 0, 9],
+        "thickness": 0.18,
+        "material": "concrete"
+      },
+      {
+        "type": "floor",
+        "id": "floor-upper",
+        "level": "L2",
+        "from": [0, 0, 0],
+        "thickness": 0.22,
+        "material": "concrete",
+        "shape": "polygon",
+        "polygon": [[0, 0], [8.4, 0], [8.4, 9], [0, 9]],
+        "holes": [
+          {
+            "id": "stair-hole",
+            "polygon": [[6.86, 1.4], [8.04, 1.4], [8.04, 6.26], [6.86, 6.26]]
+          }
+        ]
+      },
+      {
+        "type": "floor",
+        "id": "floor-terrace",
+        "level": "L2",
+        "from": [8.4, 0, 0],
+        "to": [12, 0, 9],
+        "thickness": 0.2,
+        "material": "deck"
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-front",
+        "level": "L1",
+        "start": [0.1, 0.1],
+        "end": [8.3, 0.1],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-upper", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-west",
+        "level": "L1",
+        "start": [0.1, 8.9],
+        "end": [0.1, 0.1],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-upper", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-rear",
+        "level": "L1",
+        "start": [8.3, 8.9],
+        "end": [0.1, 8.9],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-upper", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-spine",
+        "level": "L1",
+        "start": [8.3, 0.1],
+        "end": [8.3, 8.9],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-upper", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-front-wing",
+        "level": "L1",
+        "start": [8.3, 0.1],
+        "end": [11.9, 0.1],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-terrace", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-east",
+        "level": "L1",
+        "start": [11.9, 0.1],
+        "end": [11.9, 8.9],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-terrace", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-rear-wing",
+        "level": "L1",
+        "start": [11.9, 8.9],
+        "end": [8.3, 8.9],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-terrace", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-study-front",
+        "level": "L1",
+        "start": [0.1, 5.7],
+        "end": [4.5, 5.7],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-upper", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-study-east",
+        "level": "L1",
+        "start": [4.5, 5.7],
+        "end": [4.5, 8.9],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-upper", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "ground-wall-wing-divide",
+        "level": "L1",
+        "start": [8.3, 4.5],
+        "end": [11.9, 4.5],
+        "thickness": 0.2,
+        "material": "plaster",
+        "top": {"floor": "floor-terrace", "face": "bottom"}
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-front",
+        "level": "L2",
+        "start": [0.1, 0.1],
+        "end": [8.3, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-west",
+        "level": "L2",
+        "start": [0.1, 8.9],
+        "end": [0.1, 0.1],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-rear",
+        "level": "L2",
+        "start": [8.3, 8.9],
+        "end": [0.1, 8.9],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-east",
+        "level": "L2",
+        "start": [8.3, 0.1],
+        "end": [8.3, 8.9],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-partition",
+        "level": "L2",
+        "start": [4.7, 0.1],
+        "end": [4.7, 8.9],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "wall",
+        "id": "upper-wall-west-divide",
+        "level": "L2",
+        "start": [0.1, 4.8],
+        "end": [4.7, 4.8],
+        "thickness": 0.2,
+        "material": "plaster"
+      },
+      {
+        "type": "roof",
+        "id": "main-roof",
+        "roofType": "gable",
+        "ridgeAxis": "z",
+        "position": [4.2, 0, 4.5],
+        "span": 9.08,
+        "depth": 9.72,
+        "height": 1.6,
+        "thickness": 0.18,
+        "material": "roof-slate",
+        "level": "L2"
+      },
+      {
+        "type": "stair",
+        "id": "stair-to-upper",
+        "from": [7.45, 0, 1.4],
+        "to": [7.45, 0, 6.26],
+        "width": 1.06,
+        "stepCount": 18,
+        "handrailHeight": 0.9,
+        "handrailMaterial": "dark-metal",
+        "stringerDepth": 0.15,
+        "stringerMaterial": "dark-metal",
+        "material": "oak",
+        "fromFloor": "floor-ground",
+        "toFloor": "floor-upper"
+      },
+      {
+        "type": "furniture",
+        "id": "living-sofa",
+        "subtype": "sofa",
+        "position": [2.2, 0.18, 1.7],
+        "dimensions": {"width": 2.3, "depth": 0.95, "height": 0.82},
+        "material": "linen",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "living-coffee-table",
+        "subtype": "table",
+        "position": [2.2, 0.18, 3.2],
+        "dimensions": {"width": 1.2, "depth": 0.6, "height": 0.42},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "living-tv-cabinet",
+        "subtype": "tv_cabinet",
+        "position": [2.2, 0.18, 5.3],
+        "rotation": [0, 3.141593, 0],
+        "dimensions": {"width": 1.8, "depth": 0.42, "height": 0.5},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "study-bookshelf",
+        "subtype": "bookshelf",
+        "position": [4.2, 0.18, 6.25],
+        "rotation": [0, -1.570796, 0],
+        "dimensions": {"width": 0.9, "depth": 0.32, "height": 2.1},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "study-desk",
+        "subtype": "table",
+        "position": [2.4, 0.18, 7.1],
+        "dimensions": {"width": 1.5, "depth": 0.7, "height": 0.75},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "study-chair",
+        "subtype": "chair",
+        "position": [2.4, 0.18, 6.55],
+        "dimensions": {"width": 0.5, "depth": 0.5, "height": 0.9},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "kitchen-island",
+        "subtype": "table",
+        "position": [9.7, 0.18, 2.1],
+        "dimensions": {"width": 1.6, "depth": 0.7, "height": 0.9},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "dining-table",
+        "subtype": "table",
+        "position": [10.1, 0.18, 6.85],
+        "dimensions": {"width": 1.8, "depth": 0.95, "height": 0.76},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "dining-chair-s1",
+        "subtype": "chair",
+        "position": [9.65, 0.18, 6.15],
+        "dimensions": {"width": 0.48, "depth": 0.48, "height": 0.9},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "dining-chair-s2",
+        "subtype": "chair",
+        "position": [10.55, 0.18, 6.15],
+        "dimensions": {"width": 0.48, "depth": 0.48, "height": 0.9},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "dining-chair-n1",
+        "subtype": "chair",
+        "position": [9.65, 0.18, 7.58],
+        "rotation": [0, 3.141593, 0],
+        "dimensions": {"width": 0.48, "depth": 0.48, "height": 0.9},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "dining-chair-n2",
+        "subtype": "chair",
+        "position": [10.55, 0.18, 7.58],
+        "rotation": [0, 3.141593, 0],
+        "dimensions": {"width": 0.48, "depth": 0.48, "height": 0.9},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "master-bed",
+        "subtype": "bed",
+        "position": [2.0, 3.23, 2.6],
+        "dimensions": {"width": 1.9, "depth": 2.15, "height": 0.55},
+        "material": "linen",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "master-nightstand-left",
+        "subtype": "nightstand",
+        "position": [0.6, 3.23, 1.75],
+        "dimensions": {"width": 0.5, "depth": 0.45, "height": 0.5},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "master-nightstand-right",
+        "subtype": "nightstand",
+        "position": [3.4, 3.23, 1.75],
+        "dimensions": {"width": 0.5, "depth": 0.45, "height": 0.5},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "master-wardrobe",
+        "subtype": "wardrobe",
+        "position": [4.2, 3.23, 1.4],
+        "rotation": [0, -1.570796, 0],
+        "dimensions": {"width": 1.4, "depth": 0.6, "height": 2.1},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "second-bed",
+        "subtype": "bed",
+        "position": [2.2, 3.23, 6.9],
+        "dimensions": {"width": 1.5, "depth": 2.0, "height": 0.52},
+        "material": "linen",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "second-desk",
+        "subtype": "table",
+        "position": [3.7, 3.23, 8.4],
+        "dimensions": {"width": 1.3, "depth": 0.55, "height": 0.75},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "lounge-bookshelf",
+        "subtype": "bookshelf",
+        "position": [5.05, 3.23, 7.6],
+        "rotation": [0, 1.570796, 0],
+        "dimensions": {"width": 1.4, "depth": 0.35, "height": 2.0},
+        "material": "oak",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "lounge-sofa",
+        "subtype": "sofa",
+        "position": [6.3, 3.23, 8.0],
+        "rotation": [0, 3.141593, 0],
+        "dimensions": {"width": 2.0, "depth": 0.85, "height": 0.8},
+        "material": "linen",
+        "style": "现代"
+      },
+      {
+        "type": "furniture",
+        "id": "terrace-table",
+        "subtype": "table",
+        "position": [10.2, 3.23, 6.2],
+        "dimensions": {"width": 1.4, "depth": 0.75, "height": 0.74},
+        "material": "oak",
+        "style": "户外"
+      },
+      {
+        "type": "furniture",
+        "id": "terrace-chair-s",
+        "subtype": "chair",
+        "position": [9.7, 3.23, 5.55],
+        "dimensions": {"width": 0.52, "depth": 0.52, "height": 0.86},
+        "material": "dark-metal",
+        "style": "户外"
+      },
+      {
+        "type": "furniture",
+        "id": "terrace-chair-e",
+        "subtype": "chair",
+        "position": [11.1, 3.23, 6.2],
+        "rotation": [0, -1.570796, 0],
+        "dimensions": {"width": 0.52, "depth": 0.52, "height": 0.86},
+        "material": "dark-metal",
+        "style": "户外"
+      }
+    ],
+    "components": [
+      {
+        "type": "door",
+        "id": "entry-door",
+        "parentWall": "ground-wall-front",
+        "anchor": {"horizontal": "start", "offset": 4.2, "sillHeight": 0},
+        "width": 1.6,
+        "height": 2.4,
+        "doorStyle": "double",
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "door",
+        "id": "dining-door",
+        "parentWall": "ground-wall-spine",
+        "anchor": {"horizontal": "start", "offset": 6.0, "sillHeight": 0},
+        "width": 1.4,
+        "height": 2.24,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "door",
+        "id": "kitchen-door",
+        "parentWall": "ground-wall-wing-divide",
+        "anchor": {"horizontal": "start", "offset": 1.2, "sillHeight": 0},
+        "width": 1.2,
+        "height": 2.15,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "door",
+        "id": "study-door",
+        "parentWall": "ground-wall-study-east",
+        "anchor": {"horizontal": "center", "sillHeight": 0},
+        "width": 0.95,
+        "height": 2.15,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "door",
+        "id": "master-door",
+        "parentWall": "upper-wall-partition",
+        "anchor": {"horizontal": "start", "offset": 2.625, "sillHeight": 0},
+        "width": 0.95,
+        "height": 2.15,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "door",
+        "id": "second-door",
+        "parentWall": "upper-wall-partition",
+        "anchor": {"horizontal": "start", "offset": 6.325, "sillHeight": 0},
+        "width": 0.95,
+        "height": 2.15,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "door",
+        "id": "terrace-door",
+        "parentWall": "upper-wall-east",
+        "anchor": {"horizontal": "start", "offset": 6.625, "sillHeight": 0},
+        "width": 0.95,
+        "height": 2.15,
+        "frameMaterial": "dark-metal",
+        "leafMaterial": "oak"
+      },
+      {
+        "type": "window",
+        "id": "living-window-front",
+        "parentWall": "ground-wall-front",
+        "anchor": {"horizontal": "start", "offset": 0.9, "sillHeight": 0.78},
+        "width": 2.4,
+        "height": 1.55,
+        "verticalMullions": 2,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "living-window-west",
+        "parentWall": "ground-wall-west",
+        "anchor": {"horizontal": "start", "offset": 4.9, "sillHeight": 0.78},
+        "width": 2.0,
+        "height": 1.7,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "study-window-west",
+        "parentWall": "ground-wall-west",
+        "anchor": {"horizontal": "start", "offset": 0.85, "sillHeight": 0.85},
+        "width": 1.5,
+        "height": 1.5,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "study-window-rear",
+        "parentWall": "ground-wall-rear",
+        "anchor": {"horizontal": "start", "offset": 5.0, "sillHeight": 0.85},
+        "width": 2.0,
+        "height": 1.5,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "kitchen-window-front",
+        "parentWall": "ground-wall-front-wing",
+        "anchor": {"horizontal": "start", "offset": 1.2, "sillHeight": 1.05},
+        "width": 1.8,
+        "height": 1.3,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "kitchen-window-east",
+        "parentWall": "ground-wall-east",
+        "anchor": {"horizontal": "start", "offset": 1.35, "sillHeight": 1.05},
+        "width": 1.7,
+        "height": 1.3,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "dining-window-rear",
+        "parentWall": "ground-wall-rear-wing",
+        "anchor": {"horizontal": "start", "offset": 0.6, "sillHeight": 0.8},
+        "width": 2.2,
+        "height": 1.6,
+        "verticalMullions": 2,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "dining-window-east",
+        "parentWall": "ground-wall-east",
+        "anchor": {"horizontal": "start", "offset": 5.65, "sillHeight": 0.8},
+        "width": 1.9,
+        "height": 1.55,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "bay_window",
+        "id": "master-bay-window",
+        "parentWall": "upper-wall-front",
+        "anchor": {"horizontal": "start", "offset": 1.2, "sillHeight": 0.82},
+        "width": 2.2,
+        "height": 1.55,
+        "projectionDepth": 0.55,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "lounge-window-front",
+        "parentWall": "upper-wall-front",
+        "anchor": {"horizontal": "start", "offset": 5.35, "sillHeight": 0.82},
+        "width": 1.9,
+        "height": 1.6,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "master-window-west",
+        "parentWall": "upper-wall-west",
+        "anchor": {"horizontal": "start", "offset": 5.5, "sillHeight": 0.82},
+        "width": 1.8,
+        "height": 1.6,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "second-window-west",
+        "parentWall": "upper-wall-west",
+        "anchor": {"horizontal": "start", "offset": 1.1, "sillHeight": 0.82},
+        "width": 1.8,
+        "height": 1.6,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "second-window-rear",
+        "parentWall": "upper-wall-rear",
+        "anchor": {"horizontal": "start", "offset": 4.95, "sillHeight": 0.82},
+        "width": 1.9,
+        "height": 1.6,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "lounge-window-rear",
+        "parentWall": "upper-wall-rear",
+        "anchor": {"horizontal": "start", "offset": 1.1, "sillHeight": 0.82},
+        "width": 1.8,
+        "height": 1.6,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "window",
+        "id": "lounge-window-east",
+        "parentWall": "upper-wall-east",
+        "anchor": {"horizontal": "start", "offset": 0.35, "sillHeight": 0.82},
+        "width": 0.8,
+        "height": 1.6,
+        "frameMaterial": "dark-metal",
+        "glassMaterial": "clear-glass"
+      },
+      {
+        "type": "canopy",
+        "id": "entry-canopy",
+        "parentWall": "ground-wall-front",
+        "from": [3.5, 2.75, 0],
+        "width": 3.0,
+        "depth": 1.5,
+        "thickness": 0.14,
+        "material": "oak",
+        "edge": "drip",
+        "upstand": 0.08,
+        "bracketCount": 2,
+        "bracketHeight": 0.3,
+        "bracketThickness": 0.07,
+        "bracketMaterial": "dark-metal"
+      },
+      {
+        "type": "railing",
+        "id": "stairwell-guard",
+        "followHole": "stair-hole",
+        "offset": 0.04,
+        "excludeEdges": [2],
+        "parentFloor": "floor-upper",
+        "height": 1.02,
+        "postSpacing": 0.93,
+        "postRadius": 0.023,
+        "railRadius": 0.025,
+        "infillType": "bars",
+        "barSpacing": 0.105,
+        "material": "dark-metal"
+      },
+      {
+        "type": "railing",
+        "id": "terrace-railing",
+        "parentFloor": "floor-terrace",
+        "path": [[0.06, 0, 0.12], [3.48, 0, 0.12], [3.48, 0, 8.88], [0.06, 0, 8.88]],
+        "height": 1.05,
+        "postSpacing": 0.95,
+        "postRadius": 0.024,
+        "railRadius": 0.026,
+        "infillType": "glass",
+        "infillMaterial": "clear-glass",
+        "infillThickness": 0.014,
+        "infillTopRatio": 0.9,
+        "material": "dark-metal"
+      },
+      {
+        "type": "assembly",
+        "id": "terrace-pergola",
+        "ref": "pergola",
+        "position": [10.2, 3.23, 2.2],
+        "params": {"width": 2.8, "depth": 3.2, "height": 2.45, "rafterCount": 8}
+      },
+      {
+        "type": "light",
+        "id": "entry-lamp-left",
+        "position": [3.95, 2.1, -0.16],
+        "fixtureType": "bulb",
+        "color": [1, 0.82, 0.58],
+        "lowIntensity": 10,
+        "highIntensity": 35,
+        "distance": 7,
+        "bulbRadius": 0.085,
+        "baseHeight": 0.09,
+        "material": "dark-metal",
+        "baseMaterial": "dark-metal"
+      },
+      {
+        "type": "light",
+        "id": "entry-lamp-right",
+        "position": [6.25, 2.1, -0.16],
+        "fixtureType": "bulb",
+        "color": [1, 0.82, 0.58],
+        "lowIntensity": 10,
+        "highIntensity": 35,
+        "distance": 7,
+        "bulbRadius": 0.085,
+        "baseHeight": 0.09,
+        "material": "dark-metal",
+        "baseMaterial": "dark-metal"
+      },
+      {
+        "type": "light",
+        "id": "terrace-pendant",
+        "position": [10.2, 5.62, 2.4],
+        "fixtureType": "bulb",
+        "lightType": "point",
+        "color": [1, 0.82, 0.58],
+        "lowIntensity": 20,
+        "highIntensity": 70,
+        "distance": 9,
+        "bulbRadius": 0.1,
+        "baseHeight": 0.14,
+        "material": "dark-metal",
+        "baseMaterial": "dark-metal"
+      }
+    ],
+    "assemblies": {
+      "pergola": {
+        "host": "position",
+        "params": {
+          "width": {"type": "number", "min": 1.6, "max": 3.4, "default": 2.8},
+          "depth": {"type": "number", "min": 1.6, "max": 5.0, "default": 3.2},
+          "height": {"type": "number", "min": 2.1, "max": 3.0, "default": 2.45},
+          "rafterCount": {"type": "integer", "min": 3, "max": 12, "default": 8}
+        },
+        "elements": [
+          {
+            "type": "primitive", "id": "post-fl", "shape": "box",
+            "position": [{"$": "-width / 2"}, {"$": "height / 2"}, {"$": "-depth / 2"}],
+            "dimensions": [0.12, {"$": "height"}, 0.12], "material": "oak"
+          },
+          {
+            "type": "primitive", "id": "post-fr", "shape": "box",
+            "position": [{"$": "width / 2"}, {"$": "height / 2"}, {"$": "-depth / 2"}],
+            "dimensions": [0.12, {"$": "height"}, 0.12], "material": "oak"
+          },
+          {
+            "type": "primitive", "id": "post-bl", "shape": "box",
+            "position": [{"$": "-width / 2"}, {"$": "height / 2"}, {"$": "depth / 2"}],
+            "dimensions": [0.12, {"$": "height"}, 0.12], "material": "oak"
+          },
+          {
+            "type": "primitive", "id": "post-br", "shape": "box",
+            "position": [{"$": "width / 2"}, {"$": "height / 2"}, {"$": "depth / 2"}],
+            "dimensions": [0.12, {"$": "height"}, 0.12], "material": "oak"
+          },
+          {
+            "type": "primitive", "id": "beam-left", "shape": "box",
+            "position": [{"$": "-width / 2"}, {"$": "height + 0.07"}, 0],
+            "dimensions": [0.12, 0.14, {"$": "depth + 0.45"}], "material": "oak"
+          },
+          {
+            "type": "primitive", "id": "beam-right", "shape": "box",
+            "position": [{"$": "width / 2"}, {"$": "height + 0.07"}, 0],
+            "dimensions": [0.12, 0.14, {"$": "depth + 0.45"}], "material": "oak"
+          },
+          {
+            "type": "primitive", "id": "rafter_{i}", "shape": "box",
+            "position": [0, {"$": "height + 0.2"}, {"$": "-depth / 2 + depth / rafterCount / 2"}],
+            "dimensions": [{"$": "width + 0.45"}, 0.12, 0.07],
+            "material": "oak",
+            "repeat": {"kind": "linear", "count": "rafterCount", "step": ["0", "0", "depth / rafterCount"]}
+          }
+        ]
+      }
+    },
+    "templates": {
+      "oak-fin": {
+        "type": "primitive",
+        "id": "oak-fin-template",
+        "shape": "box",
+        "position": [0, 0, 0],
+        "dimensions": [0.07, 2.35, 0.09],
+        "material": "oak"
+      },
+      "planter-box": {
+        "type": "primitive",
+        "id": "planter-box-template",
+        "shape": "box",
+        "position": [0, 0, 0],
+        "dimensions": [0.7, 0.45, 0.7],
+        "material": "terracotta"
+      }
+    },
+    "instances": [
+      {"id": "terrace-planter-front", "ref": "planter-box", "position": [11.35, 3.455, 5.1]},
+      {"id": "terrace-planter-rear", "ref": "planter-box", "position": [11.35, 3.455, 8.4]}
+    ],
+    "placements": [
+      {
+        "id": "front-fin-screen",
+        "template": "oak-fin",
+        "level": "L2",
+        "layout": {
+          "type": "linear",
+          "start": [3.85, 1.35, -0.035],
+          "step": [0.16, 0, 0],
+          "count": 9
+        }
+      }
+    ],
+    "rooms": [
+      {
+        "id": "lobby",
+        "name": "客厅",
+        "floor": "floor-ground",
+        "polygon": [[0.2, 0.2], [8.2, 0.2], [8.2, 8.8], [4.6, 8.8], [4.6, 5.6], [0.2, 5.6]],
+        "entrance": "entry-door",
+        "doors": ["dining-door", "study-door"],
+        "stairs": ["stair-to-upper"]
+      },
+      {
+        "id": "study",
+        "name": "书房",
+        "floor": "floor-ground",
+        "polygon": [[0.2, 5.8], [4.4, 5.8], [4.4, 8.8], [0.2, 8.8]],
+        "doors": ["study-door"]
+      },
+      {
+        "id": "kitchen",
+        "name": "厨房",
+        "floor": "floor-ground",
+        "polygon": [[8.4, 0.2], [11.8, 0.2], [11.8, 4.4], [8.4, 4.4]],
+        "doors": ["kitchen-door"]
+      },
+      {
+        "id": "dining",
+        "name": "餐厅",
+        "floor": "floor-ground",
+        "polygon": [[8.4, 4.6], [11.8, 4.6], [11.8, 8.8], [8.4, 8.8]],
+        "doors": ["kitchen-door", "dining-door"]
+      },
+      {
+        "id": "master",
+        "name": "主卧",
+        "floor": "floor-upper",
+        "polygon": [[0.2, 0.2], [4.6, 0.2], [4.6, 4.7], [0.2, 4.7]],
+        "doors": ["master-door"]
+      },
+      {
+        "id": "second",
+        "name": "次卧",
+        "floor": "floor-upper",
+        "polygon": [[0.2, 4.9], [4.6, 4.9], [4.6, 8.8], [0.2, 8.8]],
+        "doors": ["second-door"]
+      },
+      {
+        "id": "lounge",
+        "name": "二层起居厅",
+        "floor": "floor-upper",
+        "polygon": [[4.8, 0.2], [8.2, 0.2], [8.2, 8.8], [4.8, 8.8]],
+        "doors": ["master-door", "second-door", "terrace-door"],
+        "stairs": ["stair-to-upper"]
+      },
+      {
+        "id": "terrace",
+        "name": "露台",
+        "floor": "floor-terrace",
+        "polygon": [[8.4, 0.2], [11.8, 0.2], [11.8, 8.8], [8.4, 8.8]],
+        "doors": ["terrace-door"]
+      }
+    ]
+  },
+  "materials": {
+    "plaster": {
+      "baseColor": [0.86, 0.82, 0.74],
+      "roughness": 0.84,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "concrete": {
+      "baseColor": [0.52, 0.5, 0.47],
+      "roughness": 0.88,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon",
+      "surfacePattern": "concrete"
+    },
+    "roof-slate": {
+      "baseColor": [0.22, 0.25, 0.28],
+      "roughness": 0.72,
+      "metallic": 0.06,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "dark-metal": {
+      "baseColor": [0.14, 0.16, 0.17],
+      "roughness": 0.43,
+      "metallic": 0.42,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "oak": {
+      "baseColor": [0.62, 0.4, 0.22],
+      "roughness": 0.65,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "deck": {
+      "baseColor": [0.48, 0.34, 0.22],
+      "roughness": 0.8,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "clear-glass": {
+      "baseColor": [0.75, 0.86, 0.9],
+      "roughness": 0.09,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon",
+      "materialClass": "glass",
+      "transmission": 0.9
+    },
+    "linen": {
+      "baseColor": [0.76, 0.72, 0.64],
+      "roughness": 0.94,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    },
+    "terracotta": {
+      "baseColor": [0.62, 0.33, 0.22],
+      "roughness": 0.82,
+      "metallic": 0,
+      "albedo": 1,
+      "lightingCondition": "D65_noon"
+    }
+  }
+}

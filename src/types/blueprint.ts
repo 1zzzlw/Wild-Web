@@ -36,12 +36,16 @@ export interface BlueprintMeta {
   name: string
   author?: string
   description?: string
+  style?: string
+  createdAt?: number
+  seed?: number
 }
 
 export interface GeometrySection {
   elements: GeometryElement[]
   components?: ComponentSpec[]
   rooms?: Array<{ id: string; name?: string; floor: string; polygon: [number, number][]; doors?: string[]; stairs?: string[]; entrance?: string }>
+  regions?: Array<{ id: string; name?: string; polygon: [number, number][]; minY?: number; maxY?: number }>
   assemblies?: Record<string, { params?: Record<string, RecipeParam>; host?: 'wall' | 'position'; elements: unknown[] }>
   templates?: Record<string, GeometryElement>
   instances?: InstanceRef[]

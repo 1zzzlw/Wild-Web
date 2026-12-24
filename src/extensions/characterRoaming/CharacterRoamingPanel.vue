@@ -25,7 +25,7 @@
     </section>
   </div>
   <RoamingInventory v-if="roaming.active && auth.canEdit" />
-  <div v-if="roaming.active && roaming.locked && !roaming.inventoryOpen" class="roaming-crosshair"
+  <RegionEnterBanner />  <div v-if="roaming.active && roaming.locked && !roaming.inventoryOpen" class="roaming-crosshair"
     :class="{ interactable: !holding && roaming.interactionLabel, aiming: holding }" aria-hidden="true"></div>
 </template>
 
@@ -34,6 +34,7 @@ import { computed } from 'vue'
 import { useAuthStore } from '../../stores/authStore'
 import { useBlockPlacementStore } from '../../stores/blockPlacementStore'
 import RoamingInventory from './RoamingInventory.vue'
+import RegionEnterBanner from './RegionEnterBanner.vue'
 import { useCharacterRoamingStore } from './store'
 
 const auth = useAuthStore()

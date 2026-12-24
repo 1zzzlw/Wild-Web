@@ -5,6 +5,7 @@ import { useBlockPlacementStore } from '../../stores/blockPlacementStore'
 import { useItemCatalogStore } from '../../stores/itemCatalogStore'
 import { useSceneStore } from '../../stores/sceneStore'
 import type { BlockPlacementChoice } from '../../wild/blockPlacement'
+import type { RegionMatch } from './regionLocator'
 
 export type CharacterView = 'first' | 'third'
 
@@ -27,6 +28,8 @@ export const useCharacterRoamingStore = defineStore('characterRoaming', () => {
   const flying = ref(false)
   const view = ref<CharacterView>('third')
   const interactionLabel = ref('')
+  const region = shallowRef<RegionMatch | null>(null)
+  const announcedRegionKeys = new Set<string>()
   const message = ref('')
   const captureNonce = ref(0)
 
@@ -38,6 +41,13 @@ export const useCharacterRoamingStore = defineStore('characterRoaming', () => {
     locked.value = false
     flying.value = false
     interactionLabel.value = ''
+    region.value = null
+    announcedRegionKeys.clear()
+  }
+  function tryAnnounceRegion(key: string): boolean {
+    if (!active.value || announcedRegionKeys.has(key)) return false
+    announcedRegionKeys.add(key)
+    return true
   }
   function toggleView() { view.value = view.value === 'third' ? 'first' : 'third' }
   function capture() { captureNonce.value += 1 }
@@ -106,7 +116,7 @@ export const useCharacterRoamingStore = defineStore('characterRoaming', () => {
   })
 
   return {
-    active, locked, flying, view, interactionLabel, message, captureNonce, slots, slotIndex, inventoryOpen,
-    start, stop, toggleView, capture, cancelHeld, openInventory, closeInventory, replaceSlot, selectSlot, scrollSlots,
+    active, locked, flying, view, interactionLabel, region, message, captureNonce, slots, slotIndex, inventoryOpen,
+    start, stop, tryAnnounceRegion, toggleView, capture, cancelHeld, openInventory, closeInventory, replaceSlot, selectSlot, scrollSlots,
   }
 })

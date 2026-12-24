@@ -22,3 +22,30 @@
 流式生成首次出现入口时，如果用户尚未手动操作 OrbitControls，补一次按正面取景；手动旋转、平移或缩放后的镜头保持原位。入口信息只在前端派生，不写入 WILD、撤销记录或环境设置。
 
 这些改动未运行测试、类型检查、构建或浏览器验证，实际表现待用户验收。
+
+## 区域名称提示（2026-12-23）
+
+每次启动漫游后，首次进入带名称的区域时，在视口上方淡入淡出显示区域文字。提示按区域键去重，同名区域分别计算。退出漫游时清除本次提示记录，无名区域、离开所有区域或没有区域数据时隐藏提示。
+
+- 宿主向同一个 `RegionLocator` 注册已加载的建筑实例和室外区块。每个来源用稳定的实例或区块 ID，命中键包含来源 ID 和区域键，同一蓝图的多份实例可以独立触发提示。
+- `createBlueprintRegions` 从已求解蓝图读取 `geometry.regions` 和 `geometry.rooms`。房间结合楼板顶面定位，脚底相对楼面可低 0.4 米或高 1.2 米。注册时传入实例更新后的 `matrixWorld`，包含显示居中、父级变换、旋转和缩放。
+- 查询先按来源的世界包围盒排除远处候选，再在候选区域的坐标系中检查高度与轮廓。高优先级区域优先，同优先级时几何面积小者优先。房间默认优先级为 10，室外区域默认为 0。无名房间仍参与定位，命中时清除提示。
+- 漫游在人物移动或来源变更时查询，只在命中键或名称变化时更新提示。查询使用已加载的数据。
+
+大世界入口可按区块的加载生命周期注册数据，传入漫游运行时正在使用的同一个定位器。
+
+`meta.name` 用作蓝图标题。`geometry.regions[].name` 用作森林、林间空地或广场等区域的漫游提示，`geometry.rooms[].name` 用作房间提示。区域用 `id` 标识，`polygon` 是蓝图坐标中的 XZ 边界，`minY`、`maxY` 可选。可在[松岚林地](../../../docs/examples/松岚林地.scene.wild)中查看区域定义。
+
+```ts
+regions.setSource(`terrain:${chunkId}`, [
+  { key: 'grassland', label: '草原', bounds: chunkBounds },
+])
+buildingRoot.updateWorldMatrix(true, false)
+regions.setSource(`building:${instanceId}`, createBlueprintRegions(resolvedBlueprint), buildingRoot.matrixWorld)
+
+// 区块离开活动范围时，注销对应的室外区域和建筑实例。
+regions.removeSource(`terrain:${chunkId}`)
+regions.removeSource(`building:${instanceId}`)
+```
+
+上例的 `chunkBounds` 是世界坐标的 `{ minX, maxX, minZ, maxZ }`。实例变换、房间数据或区块边界变化时，用同一个来源 ID 重新注册。当前工作台接入的是活动建筑蓝图。可以运行 `node scripts/check-roaming-regions.mjs`，用现有练习屋与合成室外区块检查区域查询。
