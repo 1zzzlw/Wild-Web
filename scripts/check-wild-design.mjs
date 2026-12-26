@@ -36,8 +36,17 @@ async function run(file, id) {
     return
   }
   const read = async name => readFile(new URL('../docs/examples/' + name + '.wild', import.meta.url), 'utf8')
-  const { createPlanOpening, getFloorPlanLevels } = await server.ssrLoadModule('/src/wild/floorPlan.ts')
-  const old = parseBlueprint(await read('两层学习屋'))
+  const { createPlanOpening, getFloorPlan, getFloorPlanLevels, getResolvedFloorPlan, getResolvedFloorPlanLevels } =
+    await server.ssrLoadModule('/src/wild/floorPlan.ts')
+  const { readSceneBlueprint } = await server.ssrLoadModule('/src/wild/blueprintInput.ts')
+  const oldText = await read('两层学习屋')
+  const old = parseBlueprint(oldText)
+  const legacyInput = JSON.parse(oldText)
+  assert.equal(readSceneBlueprint(legacyInput), legacyInput)
+  const forest = JSON.parse(await read('松岚林地.scene'))
+  assert.equal(readSceneBlueprint(forest).meta.version, '1.1')
+  assert.throws(() => readSceneBlueprint({ ...legacyInput, meta: { ...legacyInput.meta, version: '2.0' } }), /2\.0/)
+  assert.throws(() => readSceneBlueprint({ format: 'wild.world', version: '1.0' }), /meta 或 geometry/)
   const text = await read('两层学习屋-参数化')
   const source = parseBlueprint(text)
   const find = (bp, id) => [...bp.geometry.elements, ...bp.geometry.components ?? []].find(item => item.id === id)
@@ -85,6 +94,11 @@ async function run(file, id) {
   assert.equal(changed.geometry.instances, undefined)
   assert.deepEqual(source, parseBlueprint(text))
   assert.deepEqual(getFloorPlanLevels(changed).filter(level => level.id).map(level => level.elevation), [0.18, 3.42])
+  const resolvedDesign = resolveSceneDesign(changed)
+  const planLevels = getResolvedFloorPlanLevels(resolvedDesign)
+  const upperPlan = getResolvedFloorPlan(resolvedDesign.blueprint, 3.42, planLevels)
+  assert.deepEqual(upperPlan, getFloorPlan(changed, 3.42))
+  assert.ok(upperPlan.walls.some(wall => wall.id === 'upper-wall-front'))
   const newDoor = createPlanOpening(source, 'door', 'upper-wall-east', [6.3, 2], { id: 'new-door', baseY: 3.24 })
   const withDoor = applyPatchToBlueprint(source, { source: 'user', operations: [
     newDoor, { op: 'update_level', id: 'L1', height: 3.24 },

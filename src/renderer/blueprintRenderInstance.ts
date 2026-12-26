@@ -46,14 +46,20 @@ export class BlueprintRenderInstance {
     this.root.position.fromArray(transform.position || [0, 0, 0])
     this.root.rotation.fromArray(transform.rotation || [0, 0, 0])
     this.root.scale.fromArray(transform.scale || [1, 1, 1])
-    this.root.updateMatrixWorld(true)
+    this.root.updateWorldMatrix(true, true)
+  }
+
+  clear(): void {
+    this.assertActive()
+    this.assembly.finish()
+    clearSceneObjectResources(this.root)
+    this.materialScope.clear()
+    delete this.root.userData.boundingBox
   }
 
   dispose(): void {
     if (this.disposed) return
-    this.assembly.finish()
-    clearSceneObjectResources(this.root)
-    this.materialScope.clear()
+    this.clear()
     this.root.removeFromParent()
     this.disposed = true
   }

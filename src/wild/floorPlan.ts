@@ -94,7 +94,10 @@ export function wallSlabOutline(blueprint: Blueprint, host: ReturnType<typeof cr
 
 /** Prefer structural wall bases and keep standalone slab/split elevations available. */
 export function getFloorPlanLevels(source: Blueprint): PlanLevel[] {
-  const { blueprint, elevations } = resolveSceneDesign(source)
+  return getResolvedFloorPlanLevels(resolveSceneDesign(source))
+}
+
+export function getResolvedFloorPlanLevels({ blueprint, elevations }: ReturnType<typeof resolveSceneDesign>): PlanLevel[] {
   const structuralBases: number[] = []
   const otherBases: number[] = []
   const slabTops: number[] = []
@@ -135,18 +138,18 @@ export function getFloorPlanLevels(source: Blueprint): PlanLevel[] {
   })
 }
 
-export function createPlanLevelElevations(blueprint: Blueprint, elevation: number): number[] {
+export function createPlanLevelElevations(blueprint: Blueprint, elevation: number, levels?: PlanLevel[]): number[] {
   if (!Number.isFinite(elevation)) throw new Error('请输入有效的楼层标高')
   const y = Number(elevation.toFixed(4))
-  const storeys = getFloorPlanLevels(blueprint).filter(level => level.storey)
+  const storeys = (levels ?? getFloorPlanLevels(blueprint)).filter(level => level.storey)
   if (storeys.some(level => Math.abs(level.elevation - y) <= LEVEL_TOLERANCE + 1e-8)) {
     throw new Error('该标高与已有楼层重合，请切换到已有楼层或输入其他标高')
   }
   return [...storeys.filter(level => !level.id).map(level => level.elevation), y].sort((a, b) => a - b)
 }
 
-export function suggestNextPlanElevation(blueprint: Blueprint, wallHeight: number): number {
-  const storeys = getFloorPlanLevels(blueprint).filter(level => level.storey)
+export function suggestNextPlanElevation(blueprint: Blueprint, wallHeight: number, levels = getFloorPlanLevels(blueprint)): number {
+  const storeys = levels.filter(level => level.storey)
   const top = storeys.at(-1)?.elevation ?? 0
   const topId = storeys.at(-1)?.id
   if (topId && blueprint.levels?.[topId]) return Number((top + blueprint.levels[topId].height).toFixed(4))
@@ -190,8 +193,12 @@ function closestLevel(levels: readonly PlanLevel[], y: number, tolerance = LEVEL
   return nearest
 }
 
-export function getFloorPlan(blueprint: Blueprint, baseY: number, levels = getFloorPlanLevels(blueprint)): FloorPlan {
-  blueprint = resolveSceneDesign(blueprint).blueprint
+export function getFloorPlan(blueprint: Blueprint, baseY: number, levels?: PlanLevel[]): FloorPlan {
+  const design = resolveSceneDesign(blueprint)
+  return getResolvedFloorPlan(design.blueprint, baseY, levels ?? getResolvedFloorPlanLevels(design))
+}
+
+export function getResolvedFloorPlan(blueprint: Blueprint, baseY: number, levels: PlanLevel[]): FloorPlan {
   const { elements, components } = blueprint.geometry
   const activeLevel = closestLevel(levels, baseY)
   const elevation = activeLevel?.elevation ?? baseY

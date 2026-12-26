@@ -20,14 +20,14 @@ export class BlockPlacementPreview {
   private rotatedOrigin = new THREE.Vector3()
   private changed: () => void
 
-  constructor(scene: THREE.Scene, changed: () => void) {
+  constructor(previewRoot: THREE.Group, changed: () => void) {
     this.changed = changed
     this.root.name = 'BlockPlacementPreview'
     this.root.visible = false
-    scene.add(this.root)
+    previewRoot.add(this.root)
   }
 
-  async update(blueprint: Blueprint, draft: BlockPlacementDraft | ItemPlacementPlan, displayRoot: THREE.Group): Promise<void> {
+  async update(blueprint: Blueprint, draft: BlockPlacementDraft | ItemPlacementPlan): Promise<void> {
     // 整件物品始终在局部坐标编译，墙的两侧和连续放置的不同 ID 共用几何。
     const item = 'asset' in draft ? draft : undefined
     const operations = 'operations' in draft ? draft.previewOperations ?? draft.operations : []
@@ -104,7 +104,7 @@ export class BlockPlacementPreview {
     if (draft.yaw) this.root.quaternion.copy(draft.yaw)
     else this.root.quaternion.identity()
     this.rotatedOrigin.copy(this.origin).applyQuaternion(this.root.quaternion)
-    this.root.position.fromArray(draft.anchor).sub(this.rotatedOrigin).add(displayRoot.position)
+    this.root.position.fromArray(draft.anchor).sub(this.rotatedOrigin)
     this.root.visible = this.root.children.length > 0
     this.changed()
   }

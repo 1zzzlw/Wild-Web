@@ -8,7 +8,7 @@ import type { SceneOperation } from '../types/scenePatch'
 import { generateId } from '../utils/common'
 import { createBlockPlacement, planItemPlacement, type ItemPlacementPlan } from '../wild/blockPlacement'
 import { createGeometryTranslationOperations } from '../wild/componentDrag'
-import { createPlanLevelElevations, getFloorPlan, getFloorPlanLevels, planDistance, planRectangle, projectToPlanSegment,
+import { createPlanLevelElevations, getResolvedFloorPlan, getResolvedFloorPlanLevels, planDistance, planRectangle, projectToPlanSegment,
   suggestNextPlanElevation, type FloorPlan, type PlanLevel, type PlanPoint } from '../wild/floorPlan'
 import { createPatch } from '../wild/scenePatch'
 import { arcFromThreePoints, buildToolOperations, makeWallToolDraft, pointToolOutline, type ToolGeometryContext } from '../wild/buildingToolGeometry'
@@ -66,17 +66,17 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
   })
   const showUnderlay = ref(true)
   const showBelowLevel = ref(true)
-  const derivedLevels = computed(() => scene.document ? getFloorPlanLevels(scene.document.blueprint) : [])
+  const derivedLevels = computed(() => scene.resolvedDesign ? getResolvedFloorPlanLevels(scene.resolvedDesign) : [])
   const activeLevel = computed<PlanLevel>(() => derivedLevels.value.find(level => level.elevation === baseY.value)
     ?? { elevation: baseY.value, label: `${baseY.value.toFixed(2)} m`, storey: false })
   const levels = computed(() => derivedLevels.value.includes(activeLevel.value) ? derivedLevels.value
     : [...derivedLevels.value, activeLevel.value].sort((a, b) => a.elevation - b.elevation))
-  const plan = computed(() => scene.resolvedBlueprint ? getFloorPlan(scene.resolvedBlueprint, baseY.value, levels.value) : EMPTY_PLAN)
+  const plan = computed(() => scene.resolvedBlueprint ? getResolvedFloorPlan(scene.resolvedBlueprint, baseY.value, levels.value) : EMPTY_PLAN)
   const belowLevel = computed(() => levels.value.filter(level => level.storey && level.elevation < baseY.value).at(-1))
   const belowOutlines = computed(() => {
     const blueprint = scene.resolvedBlueprint
     if (view.value !== '2d' || !showBelowLevel.value || !blueprint || !belowLevel.value) return []
-    const lower = getFloorPlan(blueprint, belowLevel.value.elevation, levels.value)
+    const lower = getResolvedFloorPlan(blueprint, belowLevel.value.elevation, levels.value)
     const walls = new Set(plan.value.walls.map(wall => wall.id))
     return [
       ...lower.walls.filter(wall => !walls.has(wall.id)).map(wall => ({ points: wall.path, closed: false })),
@@ -84,7 +84,7 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
     ]
   })
   const suggestedElevation = computed(() => scene.document
-    ? suggestNextPlanElevation(scene.document.blueprint, wallHeight.value) : wallHeight.value)
+    ? suggestNextPlanElevation(scene.document.blueprint, wallHeight.value, derivedLevels.value) : wallHeight.value)
   const canFinish = computed(() => activeTool.value.mode === 'polygon' && points.value.length >= 3)
   let gesture = 0
 
@@ -124,7 +124,8 @@ export const usePlanEditorStore = defineStore('planEditor', () => {
 
   async function addLevel(elevation: number): Promise<boolean> {
     if (!scene.document || !scene.canModifyManually) return false
-    const levelElevations = createPlanLevelElevations(scene.document.blueprint, elevation)
+    // 这里新增的是绘制工具的工作标高，可以先登记，再绘制构件。
+    const levelElevations = createPlanLevelElevations(scene.document.blueprint, elevation, derivedLevels.value)
     const applied = await commit([{ op: 'set_editor_meta', changes: { levelElevations } }], '新增楼层')
     if (applied) setElevation(Number(elevation.toFixed(4)))
     return applied

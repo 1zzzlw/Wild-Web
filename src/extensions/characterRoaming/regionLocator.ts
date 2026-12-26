@@ -1,5 +1,4 @@
 import { Box3, Vector3, type Matrix4 } from 'three'
-import type { Blueprint } from '../../types/blueprint'
 
 /** 房间和室外区域使用同一结构，坐标相对于所属来源。 */
 export interface RegionDefinition {
@@ -37,11 +36,6 @@ interface RegionSource {
   localFromWorld?: Matrix4
   worldBounds?: Box3
 }
-
-// 脚底相对房间楼面的允许高度差：向下覆盖台阶误差，向上覆盖跳跃高度（约 1m）。
-const ROOM_FLOOR_TOLERANCE_BELOW = 0.4
-const ROOM_FLOOR_TOLERANCE_ABOVE = 1.2
-const ROOM_PRIORITY = 10
 
 function pointInPolygon(x: number, z: number, polygon: [number, number][]) {
   let inside = false
@@ -171,49 +165,4 @@ export class RegionLocator {
     }
     return best
   }
-}
-
-/**
- * 把蓝图 rooms 转成区域定义。
- * 入参为 resolveSceneDesign 求解后的蓝图，房间多边形和楼板仍在蓝图坐标系中。
- */
-export function createRoomRegions(
-  blueprint: Blueprint | null | undefined,
-): RegionDefinition[] {
-  const rooms = blueprint?.geometry?.rooms
-  if (!blueprint || !rooms?.length) return []
-  const floors = new Map<string, number>()
-  for (const element of blueprint.geometry.elements ?? []) {
-    if (element.type !== 'floor') continue
-    const from = element.from
-    const thickness = element.thickness
-    if (!Array.isArray(from) || typeof from[1] !== 'number' || typeof thickness !== 'number') continue
-    floors.set(element.id, from[1] + thickness)
-  }
-  const regions: RegionDefinition[] = []
-  for (const room of rooms) {
-    const floorY = floors.get(room.floor)
-    if (floorY === undefined || room.polygon.length < 3) continue
-    regions.push({
-      key: `room:${room.id}`,
-      label: typeof room.name === 'string' ? room.name.trim() : '',
-      polygon: room.polygon,
-      minY: floorY - ROOM_FLOOR_TOLERANCE_BELOW,
-      maxY: floorY + ROOM_FLOOR_TOLERANCE_ABOVE,
-      priority: ROOM_PRIORITY,
-    })
-  }
-  return regions
-}
-
-/** 将蓝图区域及房间一起注册到其所属实例。 */
-export function createBlueprintRegions(blueprint: Blueprint | null | undefined): RegionDefinition[] {
-  const areas = (blueprint?.geometry?.regions ?? []).map((region): RegionDefinition => ({
-    key: `region:${region.id}`,
-    label: typeof region.name === 'string' ? region.name.trim() : '',
-    polygon: region.polygon,
-    minY: region.minY,
-    maxY: region.maxY,
-  }))
-  return [...areas, ...createRoomRegions(blueprint)]
 }

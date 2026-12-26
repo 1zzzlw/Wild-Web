@@ -22,7 +22,8 @@ import type { Blueprint } from '../types/blueprint'
 import type { ScenePatch, ValidationIssue } from '../types/scenePatch'
 import { applyPatchToBlueprint } from '../wild/scenePatch'
 import { validateBlueprint } from '../wild/sceneValidator'
-import { hasSceneDesign, resolveSceneDesign, sceneDesignError } from '../wild/compileSceneComponents'
+import { hasSceneDesign, resolveSceneDesign } from '../wild/compileSceneComponents'
+import { readSceneBlueprint } from '../wild/blueprintInput'
 import { normalizeBlueprintInput } from 'wild-core/primitive'
 import { upgradePlacedCatalogMirrors } from '../wild/catalogMirrorCompatibility'
 import { deepClone } from '../utils/common'
@@ -64,7 +65,8 @@ export const useSceneStore = defineStore('scene', () => {
     clearReconstructionCache()
   })
   const relationIndex = computed(() => buildGeometryRelationIndex(document.value?.blueprint.geometry || {}))
-  const resolvedBlueprint = computed(() => document.value && resolveSceneDesign(document.value.blueprint).blueprint)
+  const resolvedDesign = computed(() => document.value && resolveSceneDesign(document.value.blueprint))
+  const resolvedBlueprint = computed(() => resolvedDesign.value?.blueprint ?? null)
   function reconcileSelection() { useSelectionStore().retainSelection(new Set(relationIndex.value.items.keys())) }
 
   // 创建一个新的空场景文档，用来初始化和新建
@@ -105,9 +107,10 @@ export const useSceneStore = defineStore('scene', () => {
   // revision 参数可选：AI 生成/会话内刷新时传入当前 revision 以保持版本连续性，
   // 否则回退到蓝图 editor 元数据中的记录（无则从 1 开始），保证后续 patch base_revision 匹配。
   async function loadBlueprint(bp: Blueprint, name?: string, revision?: number, persisted = true): Promise<boolean> {
-    const error = sceneDesignError(bp)
-    if (error) {
-      ElMessage.error(error)
+    try {
+      readSceneBlueprint(bp)
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : String(error))
       return false
     }
     cancelReconstruction()
@@ -302,6 +305,7 @@ export const useSceneStore = defineStore('scene', () => {
 
   return {
     document,
+    resolvedDesign,
     resolvedBlueprint,
     relationIndex,
     reconstructed,

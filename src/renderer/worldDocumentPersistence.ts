@@ -1,39 +1,7 @@
-import type { SceneDocument } from '../types/scene'
 import type { WorldDocument } from 'wild-core/world'
-import type { WorldEnvironmentState } from 'wild-core/materials'
 import { validateWorldDocument } from 'wild-core/world'
 
 const STORAGE_PREFIX = 'wild_world_document_v1:'
-
-export function createEditorWorldDocument(
-  scene: SceneDocument,
-  options: {
-    materialLibraries?: string[]
-    renderProfile?: string
-    environment?: Partial<WorldEnvironmentState>
-  } = {},
-): WorldDocument {
-  return {
-    format: 'wild.world',
-    version: '1.0',
-    worldId: `world:${scene.id}`,
-    name: scene.name,
-    revision: scene.revision,
-    blueprints: {
-      active: { blueprintId: 'active' },
-    },
-    chunks: [{ chunkId: 'editor-active', priority: 0 }],
-    instances: [{
-      instanceId: 'editor:active-blueprint',
-      blueprintId: 'active',
-      chunkId: 'editor-active',
-      transform: { position: [0, 0, 0] },
-    }],
-    materialLibraries: options.materialLibraries,
-    renderProfile: options.renderProfile,
-    environment: options.environment,
-  }
-}
 
 export function serializeWorldDocument(document: WorldDocument): string {
   assertWorldDocument(document)

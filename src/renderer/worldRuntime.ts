@@ -41,20 +41,19 @@ export class WorldRuntime {
   }
 
   ensureInstance(definition: WorldBlueprintInstance): BlueprintRenderInstance {
-    const existing = this.instances.get(definition.instanceId)
-    if (existing) {
-      existing.setTransform(definition.transform)
-      existing.root.visible = definition.visible !== false && this.loadedChunks.has(definition.chunkId)
-      this.definitions.set(definition.instanceId, definition)
-      return existing
+    let instance = this.instances.get(definition.instanceId)
+    if (instance) {
+      instance.setTransform(definition.transform)
+    } else {
+      instance = new BlueprintRenderInstance(definition.instanceId, definition.transform)
+      this.instances.set(definition.instanceId, instance)
+      this.root.add(instance.root)
+      instance.root.updateWorldMatrix(true, false)
     }
-    const instance = new BlueprintRenderInstance(definition.instanceId, definition.transform)
     instance.root.visible = definition.visible !== false && this.loadedChunks.has(definition.chunkId)
     instance.root.userData.chunkId = definition.chunkId
     instance.root.userData.blueprintId = definition.blueprintId
-    this.instances.set(definition.instanceId, instance)
     this.definitions.set(definition.instanceId, definition)
-    this.root.add(instance.root)
     return instance
   }
 
@@ -67,10 +66,8 @@ export class WorldRuntime {
   unloadChunk(chunkId: string): number {
     this.loadedChunks.delete(chunkId)
     let released = 0
-    for (const [instanceId, definition] of this.definitions) {
-      if (definition.chunkId !== chunkId) continue
-      const instance = this.instances.get(instanceId)
-      if (!instance) continue
+    for (const [instanceId, instance] of this.instances) {
+      if (this.definitions.get(instanceId)?.chunkId !== chunkId) continue
       instance.dispose()
       this.instances.delete(instanceId)
       released++
@@ -80,6 +77,10 @@ export class WorldRuntime {
 
   loadChunk(chunkId: string): void {
     this.loadedChunks.add(chunkId)
+    for (const [instanceId, instance] of this.instances) {
+      const definition = this.definitions.get(instanceId)
+      if (definition?.chunkId === chunkId) instance.root.visible = definition.visible !== false
+    }
   }
 
   removeInstance(instanceId: string): boolean {
@@ -113,6 +114,9 @@ export class WorldRuntime {
 
   dispose(): void {
     this.disposeInstances()
+    this.definitions.clear()
+    this.loadedChunks.clear()
+    this.theme = undefined
     this.root.removeFromParent()
   }
 

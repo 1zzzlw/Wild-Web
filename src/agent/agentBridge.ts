@@ -52,7 +52,7 @@ import { generateSceneSummary } from '../wild/sceneSummary'
 import { pickSessionBlueprintMeta } from '../wild/blueprintMeta'
 import { AGENT_PROTOCOL_VERSION, createUserMessageRequest } from './protocol'
 import type { AgentMessage, AgentReplyResponse, BlueprintGeneratedResponse, StopGenerationRequest } from '../types/agent'
-import type { Blueprint } from '../types/blueprint'
+import { readSceneBlueprint } from '../wild/blueprintInput'
 
 const SUBMISSION_CHECK_INTERVAL = 30_000
 
@@ -668,15 +668,12 @@ export class AgentBridge {
 
     let fileLoaded = false
     try {
-      const blueprint = await fetchGeneratedBlueprint(fileUrl, message.request_id)
+      const payload = await fetchGeneratedBlueprint(fileUrl, message.request_id)
       if (this.deletedSessions.has(targetSessionId)) return false
 
-      if (!blueprint || typeof blueprint !== 'object' || Array.isArray(blueprint)) {
-        throw new Error('响应不是蓝图 JSON 对象')
-      }
+      const typedBlueprint = readSceneBlueprint(payload)
       fileLoaded = true
 
-      const typedBlueprint = blueprint as unknown as Blueprint
       const name = typeof typedBlueprint.meta?.name === 'string'
         ? `AI 生成 - ${typedBlueprint.meta.name}`
         : 'AI 生成'
@@ -745,7 +742,7 @@ export class AgentBridge {
         targetSessionId,
         message.request_id,
         fileLoaded ? `⚠️ 蓝图文件已保留，可继续编辑；显示失败：${String(err)}（${filename}）`
-          : `❌ 加载蓝图失败: ${filename}`,
+          : `❌ 加载蓝图失败：${err instanceof Error ? err.message : String(err)}（${filename}）`,
       )
       return false
     } finally {

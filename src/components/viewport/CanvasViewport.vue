@@ -44,18 +44,12 @@ import {
   configureKtx2Rendering,
   configureMaterialRendering,
   disposeKtx2Rendering,
-  MaterialCache,
 } from '../../renderer/materialAdapter'
-import {
-  clearSceneObjectResources,
-  toggleRuntimeInteraction,
-} from '../../renderer/renderEntity'
-import { WorldRuntime } from '../../renderer/worldRuntime'
+import { toggleRuntimeInteraction } from '../../renderer/renderEntity'
+import type { BlueprintRenderInstance } from '../../renderer/blueprintRenderInstance'
 import { exportBuildingGlb } from '../../renderer/glbExport'
-import {
-  createEditorWorldDocument,
-  saveWorldDocument,
-} from '../../renderer/worldDocumentPersistence'
+import { createEditorWorldDocument, EDITOR_BLUEPRINT_INSTANCE_ID, mountEditorWorld } from '../../renderer/editorWorld'
+import { saveWorldDocument } from '../../renderer/worldDocumentPersistence'
 import { worldLookRuntime } from '../../renderer/worldLookRuntime'
 import {
   getWorldEnvironmentState,
@@ -119,10 +113,11 @@ import { createPatch } from '../../wild/scenePatch'
 import { createBlockPlacement, planItemPlacement, type BlockPlacementDraft, type BlockPlacementOptions, type ItemPlacementPlan } from '../../wild/blockPlacement'
 import { BlockPlacementPreview } from '../../renderer/blockPlacementPreview'
 import { BlueprintAssemblyRuntime } from '../../renderer/blueprintAssemblyRuntime'
-import type { SceneEditPreview } from '../../types/scene'
+import type { ReconstructedEntity, SceneEditPreview } from '../../types/scene'
 import { CharacterRoamingRuntime } from '../../extensions/characterRoaming/CharacterRoamingRuntime'
 import { RoamingCollisionWorld } from '../../extensions/characterRoaming/RoamingCollisionWorld'
-import { createBlueprintRegions, RegionLocator } from '../../extensions/characterRoaming/regionLocator'
+import { createBlueprintRegions } from '../../extensions/characterRoaming/blueprintRegions'
+import { RegionLocator } from '../../extensions/characterRoaming/regionLocator'
 import { useCharacterRoamingStore } from '../../extensions/characterRoaming/store'
 import type { PlanPoint } from '../../wild/floorPlan'
 import { useBoxSelection } from './useBoxSelection'
@@ -196,8 +191,7 @@ let resizeObserver: ResizeObserver | null = null
 let sceneGroup: THREE.Group | null = null
 let buildingApproach: BuildingApproach | null = null
 const sectionPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 3.5)
-let materialCache: MaterialCache | null = null
-let worldRuntime: WorldRuntime | null = null
+let editorWorld: ReturnType<typeof mountEditorWorld> | null = null
 let entrancePending: number | undefined
 let rotation: BlueprintAssemblyRuntime | undefined
 let committedPlacement: SceneEditPreview | undefined
@@ -268,8 +262,7 @@ let dragTargetInstances = new Map<THREE.InstancedMesh, Map<number, THREE.Matrix4
 let suppressSelectionClick = false
 let unsubscribeWorldLook: (() => void) | null = null
 // 建筑线条叠加层（渲染面板开关）：按相邻面夹角 > 30° 提取 EdgesGeometry。
-// 挂在 scene 根上而不是 sceneGroup——clearSceneObjectResources 会清空 sceneGroup，
-// 线条层要在场景重建之后按需重画，生命周期由本组件自己持有。
+// 线条层独立于蓝图实例，场景重建后按需重画。
 let edgesGroup: THREE.Group | null = null
 let unsubscribeWorldEnvironment: (() => void) | null = null
 let unsubscribeWorldRendering: (() => void) | null = null
@@ -623,7 +616,7 @@ function stopCharacterRoaming() {
   if (!characterRoaming && !roamingControlState) return
   characterRoaming?.dispose()
   characterRoaming = null
-  roamingRegions.removeSource('editor:active-blueprint')
+  roamingRegions.removeSource(EDITOR_BLUEPRINT_INSTANCE_ID)
   roamingDocumentId = undefined
   if (controls && roamingControlState) controls.enabled = roamingControlState.orbitEnabled
   if (transformControls && roamingControlState) transformControls.enabled = roamingControlState.transformEnabled
@@ -878,18 +871,10 @@ function initThreeJS() {
   applyEnvironmentAppearance()
   
   updateGroundGrid()
-  worldRuntime = new WorldRuntime('editor-world')
-  worldRuntime.loadChunk('editor-active')
-  const activeInstance = worldRuntime.ensureInstance({
-    instanceId: 'editor:active-blueprint',
-    blueprintId: 'editor:current',
-    chunkId: 'editor-active',
-    transform: { position: [0, 0, 0] },
-  })
-  sceneGroup = activeInstance.root
-  materialCache = activeInstance.materialScope
-  scene.add(worldRuntime.root)
-  placementPreview = new BlockPlacementPreview(scene, markNeedsRender)
+  editorWorld = mountEditorWorld()
+  sceneGroup = editorWorld.instance.root
+  scene.add(editorWorld.root)
+  placementPreview = new BlockPlacementPreview(editorWorld.root, markNeedsRender)
   planPreview = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
     color: 0x35d7ff, depthTest: false, depthWrite: false, transparent: true, opacity: .85,
   }))
@@ -897,7 +882,7 @@ function initThreeJS() {
   planPreview.visible = false
   planPreview.frustumCulled = false
   planPreview.renderOrder = 1000
-  scene.add(planPreview)
+  editorWorld.root.add(planPreview)
   renderer.domElement.addEventListener('pointermove', handlePlacementPointerMove)
   renderer.domElement.addEventListener('pointerleave', handlePlacementPointerLeave)
   renderer.domElement.addEventListener('pointerdown', handlePlacementPointerDown, true)
@@ -1007,7 +992,7 @@ function renderFrame(timestamp: number) {
       return
     }
   }
-  const assemblyRuntime = worldRuntime?.getInstance('editor:active-blueprint')?.assembly
+  const assemblyRuntime = editorWorld?.instance.assembly
   const entranceAnimating = assemblyRuntime?.tick(delta) ?? false
   if (entranceAnimating && !assemblyRuntime?.active) syncSelectionHighlights()
   const rotating = rotation?.tick(delta) ?? false
@@ -1117,8 +1102,7 @@ function resetSceneBounds() {
   sceneBoundsCenter.set(0, 0, 0)
   sceneBoundsSize.set(8, 4, 8)
   updateGroundGrid()
-  // 清掉足迹居中归一化留下的平移，避免空场景/下次加载时继承上一次的偏移。
-  if (sceneGroup) sceneGroup.position.set(0, 0, 0)
+  editorWorld?.centerFootprint(0, 0)
   if (shadowGround) shadowGround.position.y = -0.002
   if (presentationGround) {
     presentationGround.position.y = -0.004
@@ -1128,8 +1112,34 @@ function resetSceneBounds() {
   rebuildBuiltInEnvironment()
 }
 
+function updateSceneMeshes(instance: BlueprintRenderInstance, entity: ReconstructedEntity | null) {
+  staticRenderBatches.setRoot(null)
+  if (entity) {
+    const profileSession = performanceSession.value
+    const startedAt = profileSession ? performance.now() : 0
+    instance.update(entity)
+    if (profileSession) {
+      const durationMs = performance.now() - startedAt
+      const materials = new Set<THREE.Material>()
+      let batches = 0
+      for (const object of instance.root.children) {
+        if (!(object instanceof THREE.Mesh)) continue
+        batches++
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material)
+      }
+      recordAssembly(entity, profileSession, { durationMs, batches, materials: materials.size })
+    }
+  }
+  const root = entity ? instance.root : null
+  fixtureLighting.setRoot(root)
+  waterReflection?.setRoot(root)
+  if (root) staticRenderBatches.setRoot(root)
+  postProcessing?.reflections.setRoot(root)
+  if (!entity) instance.clear()
+}
+
 function updateScene() {
-  if (!props.active || !workbenchActive || !scene || !sceneGroup || !materialCache) {
+  if (!props.active || !workbenchActive || !scene || !sceneGroup || !editorWorld) {
     sceneNeedsUpdate = true
     return
   }
@@ -1139,7 +1149,7 @@ function updateScene() {
   }
   sceneNeedsUpdate = false
   const keepRoaming = !!characterRoaming && roamingDocumentId === sceneStore.document?.id && !!sceneStore.reconstructed
-  const roamingOrigin = keepRoaming ? sceneGroup.position.clone() : null
+  const roamingOrigin = keepRoaming ? sceneGroup.getWorldPosition(new THREE.Vector3()) : null
   const keepCamera = keepRoaming || hasFramedScene && (keepPlacementView || preserveCameraOnRefresh || planDrawing.value || sceneStore.document?.dirty === true)
   preserveCameraOnRefresh = false
   // 同一场景的放置保留人物姿态，网格更新后重新绑定碰撞索引。
@@ -1150,16 +1160,10 @@ function updateScene() {
   buildingApproach = null
 
   const entity = sceneStore.reconstructed
-  staticRenderBatches.setRoot(null)
+  const firstLoad = !sceneGroup.children.length || !hasFramedScene
+  updateSceneMeshes(editorWorld.instance, entity)
   if (!entity) {
     compilingMaterials.value = false
-    worldRuntime?.getInstance('editor:active-blueprint')?.assembly?.finish()
-    fixtureLighting.setRoot(null)
-    waterReflection?.setRoot(null)
-    postProcessing?.reflections.setRoot(null)
-    // 清空蓝图实例，但保留场景灯光、地面和 GridHelper。
-    clearSceneObjectResources(sceneGroup)
-    materialCache.clear()
     // 重置相机到初始位置，确保GridHelper可见
     if (!keepCamera && controls && camera) {
       controls.target.set(0, 0, 0)
@@ -1177,25 +1181,6 @@ function updateScene() {
     return
   }
 
-  const firstLoad = !sceneGroup.children.length || !hasFramedScene
-  const profileSession = performanceSession.value
-  const assemblyStarted = profileSession ? performance.now() : 0
-  worldRuntime?.updateInstance('editor:active-blueprint', entity)
-  if (profileSession && worldRuntime) {
-    const durationMs = performance.now() - assemblyStarted
-    const materials = new Set<THREE.Material>()
-    let batches = 0
-    for (const object of sceneGroup.children) {
-      if (!(object instanceof THREE.Mesh)) continue
-      batches++
-      for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material)
-    }
-    recordAssembly(entity, profileSession, { durationMs, batches, materials: materials.size })
-  }
-  fixtureLighting.setRoot(sceneGroup)
-  waterReflection?.setRoot(sceneGroup)
-  staticRenderBatches.setRoot(sceneGroup)
-  postProcessing?.reflections.setRoot(sceneGroup)
   markShadowsDirty()
 
   // 空场景（0 个构件）：重置相机到初始位置，防止上次的 camera 位置导致 grid 不可见
@@ -1206,6 +1191,7 @@ function updateScene() {
       controls.update()
     }
     resetSceneBounds()
+    refreshRoamingWorld(roamingOrigin)
     ensureGridVisible()
     applyEdgeMode()
     syncSelectionHighlights()
@@ -1227,24 +1213,12 @@ function updateScene() {
     )
     const maxDim = Math.max(size.x, size.y, size.z)
 
-    // ── 足迹居中归一化 ──
-    // 生成器产出的是"角点对齐"坐标（例如 x 从 0 到 11.5，而不是 -5.75 到 5.75）。
-    // 实测 7 份样例蓝图：5 份足迹中心偏离世界原点，4 份超过 0.5m，最大偏 6.4m；
-    // 而网格、地面、内置环境全都钉在世界原点上 ⇒ 建筑看着明显偏到一边，
-    // 偏移大的还会捅出 20×20 的网格范围（如 generated_modern_villa 的 x 跨 -0.5~11.5）。
-    // 这里只做【显示层归一化】：把预览实例整体平移，让"足迹中心落在原点"。
-    // 不碰文档坐标：拖拽改的是对象局部 position，保存读的是文档，两者都不受影响。
-    // Y 不平移，以保持建筑与自身地面的关系（gridHelper.y = bbox.min[1]）。
-    if (sceneGroup) {
-      const previousPosition = sceneGroup.position.clone()
-      sceneGroup.position.set(-center.x, 0, -center.z)
-      if (keepCamera && camera && controls) {
-        const shift = sceneGroup.position.clone().sub(previousPosition)
-        controls.target.add(shift)
-        if (!keepRoaming) {
-          camera.position.add(shift)
-          controls.update()
-        }
+    const previewShift = editorWorld.centerFootprint(center.x, center.z)
+    if (keepCamera && camera && controls) {
+      controls.target.add(previewShift)
+      if (!keepRoaming) {
+        camera.position.add(previewShift)
+        controls.update()
       }
     }
     // 归一化后模型在世界空间里就落在原点上，所以后续所有"以中心为参照"的逻辑
@@ -1302,7 +1276,7 @@ function updateScene() {
     committedPlacement = undefined
     const elapsed = (performance.now() - startedAt) / 1000
     if (motion?.kind === 'place' && elapsed < placementDuration && animationsAllowed()) {
-      worldRuntime?.getInstance('editor:active-blueprint')?.assembly?.start({
+      editorWorld.instance.assembly.start({
         duration: placementDuration, ids: renderedIds(motion.ids),
         pivot: motion.pivot && new THREE.Vector3(...motion.pivot), elapsed,
       })
@@ -1317,13 +1291,13 @@ function refreshRoamingWorld(previousOrigin: THREE.Vector3 | null) {
   if (!previousOrigin || !characterRoaming || !sceneGroup) return
   refreshRoamingRegions()
   roamingCollision = new RoamingCollisionWorld(sceneGroup, environmentGroundY)
-  characterRoaming.replaceWorld(roamingCollision, sceneGroup.position.clone().sub(previousOrigin))
+  characterRoaming.replaceWorld(roamingCollision, sceneGroup.getWorldPosition(new THREE.Vector3()).sub(previousOrigin))
 }
 
 function refreshRoamingRegions() {
   if (!sceneGroup) return
   sceneGroup.updateWorldMatrix(true, false)
-  roamingRegions.setSource('editor:active-blueprint', createBlueprintRegions(sceneStore.resolvedBlueprint), sceneGroup.matrixWorld)
+  roamingRegions.setSource(EDITOR_BLUEPRINT_INSTANCE_ID, createBlueprintRegions(sceneStore.resolvedBlueprint), sceneGroup.matrixWorld)
 }
 
 function renderedIds(ids: string[]) {
@@ -1339,7 +1313,7 @@ function playEntrance(duration = 10) {
   if (!animationsAllowed() || !renderPanel.entranceEnabled || !sceneStore.reconstructed?.meshes.length
     || !props.active || !workbenchActive || sceneStore.isReconstructing || roaming.active || flightCamera
     || placement.request || planDrawing.value || transformControls?.dragging) return
-  const entrance = worldRuntime?.getInstance('editor:active-blueprint')?.assembly
+  const entrance = editorWorld?.instance.assembly
   if (!entrance) return
   entrance.start({ duration })
   syncSelectionHighlights()
@@ -1351,7 +1325,7 @@ function playEntrance(duration = 10) {
 }
 
 function finishEntrance() {
-  const entrance = worldRuntime?.getInstance('editor:active-blueprint')?.assembly
+  const entrance = editorWorld?.instance.assembly
   if (!entrance?.active) return
   entrance.finish()
   syncSelectionHighlights()
@@ -1443,7 +1417,6 @@ function refreshPlanPreview() {
   position.needsUpdate = true
   planPreview.geometry.setDrawRange(0, vertices.length / 3)
   planPreview.material.color.setHex(preview.valid ? 0x35d7ff : 0xff8171)
-  planPreview.position.copy(sceneGroup.position)
   planPreview.visible = true
   const start = points[0]
   const end = points[1]
@@ -1602,7 +1575,7 @@ async function updatePlacementPreview() {
     const draft = request.kind === 'item'
       ? planItemPlacement(request, blueprint, point.toArray(), hostId, mountOptions)
       : createBlockPlacement(request, blueprint, point.toArray(), hostId, mountOptions)
-    await placementPreview.update(blueprint, draft, sceneGroup)
+    await placementPreview.update(blueprint, draft)
     if (update !== placementUpdate || placementPending || !placementPreview.root.visible) return
     placementDraft = draft
     if (!request.roaming) placementMessage.value = '单击放置 · Esc 或右键取消'
@@ -1874,7 +1847,7 @@ function syncSelectionHighlights() {
     || viewMode.value === 'presentation'
     || renderPanel.showEdges
     || placementCommitting || sceneStore.editPreview?.motion || rotation?.active
-    || worldRuntime?.getInstance('editor:active-blueprint')?.assembly?.active
+    || editorWorld?.instance.assembly.active
     || !scene
     || !sceneGroup
     || !sceneStore.reconstructed
@@ -2761,8 +2734,9 @@ function cleanup() {
   selectionStyle = undefined
   clearComponentTransformControl()
   clearEdges()
-  if (worldRuntime) worldRuntime.dispose()
-  else if (materialCache) materialCache.clear()
+  editorWorld?.dispose()
+  editorWorld = null
+  sceneGroup = null
   if (controls) controls.removeEventListener('change', markNeedsRender)
   weatherVisuals?.dispose()
   weatherVisuals = null
