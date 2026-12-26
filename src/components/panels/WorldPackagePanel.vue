@@ -9,13 +9,8 @@
       <el-button size="small" :loading="worldStore.loading" @click="openPackageFile">
         导入 {{ packageExtension }}
       </el-button>
-      <input
-        ref="packageInput"
-        class="hidden-input"
-        type="file"
-        :accept="packageExtension"
-        @change="handlePackageFile"
-      />
+      <input ref="packageInput" class="hidden-input" type="file" :accept="packageExtension"
+        @change="handlePackageFile" />
     </div>
 
     <div v-if="mode === 'material'" class="runtime-grid">
@@ -26,7 +21,8 @@
     </div>
 
     <div v-if="message" :class="['package-message', messageType]">{{ message }}</div>
-    <div v-if="worldStore.error && worldStore.error !== message" class="package-message error">{{ worldStore.error }}</div>
+    <div v-if="worldStore.error && worldStore.error !== message" class="package-message error">{{ worldStore.error }}
+    </div>
 
     <div v-if="mode === 'material'" class="package-group">
       <div class="group-title">材质包 · {{ worldStore.materialPackages.length }}</div>
@@ -44,13 +40,9 @@
           {{ item.unsupportedFeatures.join('、') }}
         </div>
         <div class="card-actions">
-          <el-button
-            type="primary"
-            plain
-            size="small"
+          <el-button type="primary" plain size="small"
             :disabled="!selectionStore.hasSelection || item.unsupportedFeatures.length > 0"
-            @click="applyMaterialPackage(item.manifest)"
-          >
+            @click="applyMaterialPackage(item.manifest)">
             应用到已选 {{ selectionStore.selectedIds.length || '' }}
           </el-button>
           <el-button type="danger" text size="small" @click="removeMaterial(item.manifest.packageId)">移除</el-button>
@@ -70,20 +62,10 @@
         <code>{{ profile.profileId }} · v{{ profile.version }}</code>
         <p>{{ profile.license || '内置/未声明许可证' }}</p>
         <div class="card-actions">
-          <el-button
-            type="primary"
-            plain
-            size="small"
-            :disabled="worldStore.activeProfileId === profile.profileId"
-            @click="activateLook(profile.profileId)"
-          >启用</el-button>
-          <el-button
-            v-if="profile.profileId !== 'builtin:default'"
-            type="danger"
-            text
-            size="small"
-            @click="removeLook(profile.profileId)"
-          >移除</el-button>
+          <el-button type="primary" plain size="small" :disabled="worldStore.activeProfileId === profile.profileId"
+            @click="activateLook(profile.profileId)">启用</el-button>
+          <el-button v-if="profile.profileId !== 'builtin:default'" type="danger" text size="small"
+            @click="removeLook(profile.profileId)">移除</el-button>
         </div>
       </article>
     </div>
@@ -301,27 +283,146 @@ function trustLabel(trust: 'builtin' | 'verified' | 'unverified'): string {
 </script>
 
 <style scoped>
-.world-package-panel { display: flex; flex-direction: column; gap: 12px; color: var(--studio-text); overflow-wrap: anywhere; }
-.section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.section-heading strong { color: var(--studio-text); font-size: 13px; }
-.section-heading p { margin: 4px 0 0; color: var(--studio-muted); font-size: 12px; line-height: 1.45; }
-.hidden-input { display: none; }
-.runtime-grid label { display: flex; align-items: center; justify-content: space-between; }
-.package-message { padding: 6px 7px; border-radius: 4px; font-size: 12px; line-height: 1.45; }
-.package-message.success { color: var(--studio-accent); background: var(--studio-hover); }
-.package-message.error { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
-.package-group { display: flex; flex-direction: column; gap: 6px; }
-.group-title { padding-top: 7px; border-top: 1px solid var(--studio-border); color: var(--studio-text); font-size: 12px; font-weight: 600; }
-.empty { color: var(--studio-muted); font-size: 12px; }
-.package-card { padding: 12px; border: 1px solid var(--studio-border); border-radius: 10px; background: var(--studio-surface); }
-.card-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--studio-text); font-size: 12px; }
-.card-title em { padding: 2px 5px; border-radius: 8px; font-size: 12px; font-style: normal; }
-.card-title .supported { color: var(--studio-accent); background: var(--studio-hover); }
-.card-title .active { color: var(--studio-accent); background: var(--studio-hover); }
-.card-title .unsupported { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
-.package-card code { display: block; margin-top: 4px; overflow: hidden; color: var(--studio-accent); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.package-card p { margin: 4px 0 0; color: var(--studio-muted); font-size: 12px; }
-.unsupported-list { margin-top: 4px; color: var(--studio-danger); font-size: 12px; }
-.card-actions { display: flex; gap: 4px; margin-top: 6px; }
-.card-actions :deep(.el-button + .el-button) { margin-left: 0; }
+.world-package-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--studio-text);
+  overflow-wrap: anywhere;
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-heading strong {
+  color: var(--studio-text);
+  font-size: 13px;
+}
+
+.section-heading p {
+  margin: 4px 0 0;
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.hidden-input {
+  display: none;
+}
+
+.runtime-grid label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.package-message {
+  padding: 6px 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.package-message.success {
+  color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+.package-message.error {
+  color: var(--studio-danger);
+  background: rgba(166, 78, 60, 0.08);
+}
+
+.package-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group-title {
+  padding-top: 7px;
+  border-top: 1px solid var(--studio-border);
+  color: var(--studio-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+
+.package-card {
+  padding: 12px;
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  background: var(--studio-surface);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--studio-text);
+  font-size: 12px;
+}
+
+.card-title em {
+  padding: 2px 5px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.card-title .supported {
+  color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+.card-title .active {
+  color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+.card-title .unsupported {
+  color: var(--studio-danger);
+  background: rgba(166, 78, 60, 0.08);
+}
+
+.package-card code {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--studio-accent);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.package-card p {
+  margin: 4px 0 0;
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+
+.unsupported-list {
+  margin-top: 4px;
+  color: var(--studio-danger);
+  font-size: 12px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.card-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
 </style>

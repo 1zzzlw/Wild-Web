@@ -1,13 +1,17 @@
 <template>
   <section class="admin-card building-categories" aria-label="建筑分类标签">
-    <header class="admin-card-heading"><h2>分类列表</h2><button class="admin-button primary" :disabled="busy" @click="addCategory">新建分类</button></header>
-    <div class="admin-filters"><label>搜索分类<input v-model.trim="query" type="search" placeholder="输入分类名称" /></label></div>
+    <header class="admin-card-heading">
+      <h2>分类列表</h2><button class="admin-button primary" :disabled="busy" @click="addCategory">新建分类</button>
+    </header>
+    <div class="admin-filters"><label>搜索分类<input v-model.trim="query" type="search" placeholder="输入分类名称" /></label>
+    </div>
     <p v-if="error" class="admin-error" role="alert">{{ error }}</p>
     <ul v-if="filtered.length" class="category-rows">
       <li v-for="category in filtered" :key="category.id">
         <strong>{{ category.name }}</strong>
         <div class="admin-actions">
-          <RouterLink class="admin-link" :to="{ path: '/admin/blueprints', query: { category_id: category.id } }">查看蓝图</RouterLink>
+          <RouterLink class="admin-link" :to="{ path: '/admin/blueprints', query: { category_id: category.id } }">查看蓝图
+          </RouterLink>
           <button type="button" class="admin-link" :disabled="busy" @click="rename(category)">重命名</button>
           <button type="button" class="admin-link danger" :disabled="busy" @click="remove(category)">删除</button>
         </div>
@@ -86,7 +90,21 @@ onMounted(() => run(async () => { categories.value = await listBuildingCategorie
 </script>
 
 <style scoped>
-.category-rows { list-style: none; }
-.category-rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--studio-border); }
-.category-rows strong { overflow-wrap: anywhere; }
+.category-rows {
+  list-style: none;
+}
+
+.category-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--studio-border);
+}
+
+.category-rows strong {
+  overflow-wrap: anywhere;
+}
 </style>

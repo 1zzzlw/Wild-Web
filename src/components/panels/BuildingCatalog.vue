@@ -1,62 +1,75 @@
 <template>
   <div class="building-catalog">
-      <div v-if="!matches" class="catalog-actions">
-        <select v-model="activeSource" aria-label="物品来源" @change="resetCategory">
-          <option v-for="source in sourceOptions" :key="source.key" :value="source.key">{{ source.label }}</option>
-        </select>
-        <select v-model="activeMount" aria-label="安装面" @change="changeMount">
-          <option v-for="option in mountOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
-        </select>
-        <button type="button" class="action refresh" :disabled="catalog.loading" aria-label="刷新物品目录" title="刷新物品目录" @click="catalog.load(true)">
-          <el-icon aria-hidden="true"><Refresh /></el-icon>
-        </button>
-        <button type="button" class="action" :disabled="importing || !scene.canModifyManually" @click="fileInput?.click()">
-          {{ importing ? '导入中' : '导入' }}
-        </button>
-        <input ref="fileInput" type="file" accept=".wild" hidden @change="onImport" />
-      </div>
-      <div v-if="!matches && categoryList.length" class="categories" role="group" aria-label="物品类型">
-        <button v-for="entry in categoryList" :key="entry.key" type="button" class="category-filter"
-          :data-item-type="entry.key" :aria-pressed="selectedCategory?.key === entry.key" @click="selectCategory(entry.key)">
-          <span :key="entry.cover.id" v-imported-preview="entry.cover" class="category-art" aria-hidden="true">
-            <img v-if="thumbnailOf(entry.cover)" :src="thumbnailOf(entry.cover)" alt=""
-              width="48" height="48" decoding="async" @error="onThumbnailError(entry.cover, $event)" />
-            <el-icon v-else><Box /></el-icon>
-          </span>
-          <span>{{ entry.label }}</span>
-        </button>
-      </div>
+    <div v-if="!matches" class="catalog-actions">
+      <select v-model="activeSource" aria-label="物品来源" @change="resetCategory">
+        <option v-for="source in sourceOptions" :key="source.key" :value="source.key">{{ source.label }}</option>
+      </select>
+      <select v-model="activeMount" aria-label="安装面" @change="changeMount">
+        <option v-for="option in mountOptions" :key="option.key" :value="option.key">{{ option.label }}</option>
+      </select>
+      <button type="button" class="action refresh" :disabled="catalog.loading" aria-label="刷新物品目录" title="刷新物品目录"
+        @click="catalog.load(true)">
+        <el-icon aria-hidden="true">
+          <Refresh />
+        </el-icon>
+      </button>
+      <button type="button" class="action" :disabled="importing || !scene.canModifyManually"
+        @click="fileInput?.click()">
+        {{ importing ? '导入中' : '导入' }}
+      </button>
+      <input ref="fileInput" type="file" accept=".wild" hidden @change="onImport" />
+    </div>
+    <div v-if="!matches && categoryList.length" class="categories" role="group" aria-label="物品类型">
+      <button v-for="entry in categoryList" :key="entry.key" type="button" class="category-filter"
+        :data-item-type="entry.key" :aria-pressed="selectedCategory?.key === entry.key"
+        @click="selectCategory(entry.key)">
+        <span :key="entry.cover.id" v-imported-preview="entry.cover" class="category-art" aria-hidden="true">
+          <img v-if="thumbnailOf(entry.cover)" :src="thumbnailOf(entry.cover)" alt="" width="48" height="48"
+            decoding="async" @error="onThumbnailError(entry.cover, $event)" />
+          <el-icon v-else>
+            <Box />
+          </el-icon>
+        </span>
+        <span>{{ entry.label }}</span>
+      </button>
+    </div>
 
-      <div v-if="visibleItems.length" class="catalog-heading">
-        <h2 aria-live="polite">{{ matches ? '家具与物品' : selectedCategory?.label ?? '全部物品' }} <span>{{ visibleItems.length }} 件</span></h2>
-        <button v-if="!matches && selectedCategory" type="button" class="action" @click="selectCategory('')">查看全部</button>
-      </div>
-      <div v-if="visibleItems.length" ref="grid" class="item-grid" :class="{ enlarged }" :aria-busy="catalog.loading">
-        <article v-for="item in visibleItems" :key="item.id" v-imported-preview="item"
-          v-memo="[item, thumbnailOf(item), scene.canModifyManually, pendingId === item.id, selectedId === item.id]"
-          class="item-card" :class="{ review: item.needsReview }">
-          <button type="button" class="item-choice" :disabled="!scene.canModifyManually" :data-catalog-item="item.id"
-            :aria-pressed="selectedId === item.id"
-            :aria-busy="pendingId === item.id" :title="cardTitle(item)" @click="placeItem(item)">
-            <span class="item-preview" aria-hidden="true">
-              <img v-if="thumbnailOf(item)" :src="thumbnailOf(item)"
-                alt="" width="144" height="144" loading="lazy" decoding="async" @error="onThumbnailError(item, $event)" />
-              <el-icon v-else><Picture /></el-icon>
-            </span>
-            <span class="item-name">{{ item.name }}</span>
-            <span class="item-meta">
-              {{ pendingId === item.id ? '加载中…' : formatSize(item) }}
-              <span v-if="item.mount" class="item-mount">{{ mountLabel(item) }}</span>
-              <span v-if="item.needsReview"> · 待检查</span>
-            </span>
-          </button>
-          <button v-if="!pickForSlot && item.source === 'imported'" type="button" class="remove-item"
-            :disabled="!scene.canModifyManually" :aria-label="`删除${item.name}`" title="删除导入物品" @click="removeItem(item)">
-            <el-icon aria-hidden="true"><Close /></el-icon>
-          </button>
-        </article>
-      </div>
-      <p v-else class="empty" role="status">{{ catalog.loading ? '正在读取物品…' : catalog.error ? `读取失败：${catalog.error}` : '没有匹配的物品' }}</p>
+    <div v-if="visibleItems.length" class="catalog-heading">
+      <h2 aria-live="polite">{{ matches ? '家具与物品' : selectedCategory?.label ?? '全部物品' }} <span>{{ visibleItems.length }}
+          件</span></h2>
+      <button v-if="!matches && selectedCategory" type="button" class="action" @click="selectCategory('')">查看全部</button>
+    </div>
+    <div v-if="visibleItems.length" ref="grid" class="item-grid" :class="{ enlarged }" :aria-busy="catalog.loading">
+      <article v-for="item in visibleItems" :key="item.id" v-imported-preview="item"
+        v-memo="[item, thumbnailOf(item), scene.canModifyManually, pendingId === item.id, selectedId === item.id]"
+        class="item-card" :class="{ review: item.needsReview }">
+        <button type="button" class="item-choice" :disabled="!scene.canModifyManually" :data-catalog-item="item.id"
+          :aria-pressed="selectedId === item.id" :aria-busy="pendingId === item.id" :title="cardTitle(item)"
+          @click="placeItem(item)">
+          <span class="item-preview" aria-hidden="true">
+            <img v-if="thumbnailOf(item)" :src="thumbnailOf(item)" alt="" width="144" height="144" loading="lazy"
+              decoding="async" @error="onThumbnailError(item, $event)" />
+            <el-icon v-else>
+              <Picture />
+            </el-icon>
+          </span>
+          <span class="item-name">{{ item.name }}</span>
+          <span class="item-meta">
+            {{ pendingId === item.id ? '加载中…' : formatSize(item) }}
+            <span v-if="item.mount" class="item-mount">{{ mountLabel(item) }}</span>
+            <span v-if="item.needsReview"> · 待检查</span>
+          </span>
+        </button>
+        <button v-if="!pickForSlot && item.source === 'imported'" type="button" class="remove-item"
+          :disabled="!scene.canModifyManually" :aria-label="`删除${item.name}`" title="删除导入物品" @click="removeItem(item)">
+          <el-icon aria-hidden="true">
+            <Close />
+          </el-icon>
+        </button>
+      </article>
+    </div>
+    <p v-else class="empty" role="status">{{ catalog.loading ? '正在读取物品…' : catalog.error ? `读取失败：${catalog.error}` :
+      '没有匹配的物品' }}</p>
   </div>
 </template>
 
@@ -145,8 +158,8 @@ const typeOptions = [
 const sourceItems = computed(() => catalog.items.filter(item => (
   activeSource.value === 'all' || (item.source ?? 'builtin') === activeSource.value
 ) && (
-  activeMount.value === 'all' || (item.mount?.surface ?? 'free') === activeMount.value
-)))
+    activeMount.value === 'all' || (item.mount?.surface ?? 'free') === activeMount.value
+  )))
 const categoryList = computed(() => {
   const groups = new Map<string, CatalogEntry[]>()
   for (const item of sourceItems.value) {
@@ -331,48 +344,283 @@ async function removeItem(item: CatalogEntry) {
 </script>
 
 <style scoped>
-.building-catalog { display: grid; gap: 12px; min-width: 0; }
-.empty { margin: 0; color: var(--studio-muted); font-size: 12px; line-height: 1.6; }
-.item-choice { width: 100%; min-width: 0; color: var(--studio-text); border: 1px solid var(--studio-border); border-radius: 8px; background: var(--studio-surface); cursor: pointer; }
-.catalog-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.catalog-actions select { flex: 1; min-width: 90px; background: var(--studio-surface); }
-.categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr)); gap: 5px; }
-.action, select, .category-filter { min-height: 34px; padding: 3px 6px; color: var(--studio-muted); background: transparent; border: 1px solid var(--studio-border); border-radius: 7px; font-size: 12px; white-space: nowrap; cursor: pointer; }
-.refresh { display: grid; place-items: center; min-width: 38px; font-size: 16px; }
-.category-filter { display: flex; align-items: center; gap: 3px; min-height: 43px; padding: 3px; background: var(--studio-surface); color: var(--studio-text); }
-.category-art { display: grid; place-items: center; width: 36px; height: 36px; font-size: 22px; }
-.category-art img { display: block; width: 36px; height: 36px; object-fit: contain; }
-.catalog-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding-top: 7px; border-top: 1px solid var(--studio-border); }
-.catalog-heading h2 { margin: 0; color: var(--studio-text); font-size: 14px; font-weight: 650; }
-.catalog-heading h2 span { margin-left: 4px; color: var(--studio-muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 8px; }
-.item-card { position: relative; min-width: 0; }
-.enlarged { grid-template-columns: repeat(auto-fill, minmax(min(235px, 100%), 1fr)); }
-.enlarged .item-preview { height: clamp(165px, 75cqi, 280px); }
-.enlarged .item-preview img { max-width: 320px; }
-.enlarged .item-choice { padding: 10px 14px; }
-.enlarged .item-name { font-size: 15px; }
-.enlarged .item-meta { font-size: 13px; }
-.item-choice { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; gap: 2px; height: 100%; padding: 6px 8px 8px; text-align: left; }
-.item-preview { display: flex; align-items: center; justify-content: center; width: 100%; height: 108px; color: var(--studio-muted); font-size: 27px; }
-.item-preview img { display: block; width: 100%; height: 100%; max-width: 144px; object-fit: contain; }
-.item-preview img, .category-art img { background: var(--preview-light); }
-.item-name { font-weight: 600; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-.item-meta { color: var(--studio-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.item-mount { display: block; }
-.review .item-choice { border-style: dashed; }
-.remove-item { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--studio-border); border-radius: 6px; background: var(--studio-surface); color: var(--studio-muted); cursor: pointer; }
-.remove-item:not(:disabled):hover { color: var(--studio-danger); }
-button:not(:disabled):hover { background: var(--studio-hover); }
-button[aria-pressed='true'] { color: var(--studio-accent); border-color: var(--studio-accent); background: var(--studio-hover); }
-button:disabled { opacity: .55; cursor: not-allowed; }
-button, select { scroll-margin-top: 205px; }
-button:focus-visible, select:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 2px; }
-@container (max-width: 296px) {
-  .categories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .category-filter { flex-direction: column; justify-content: center; gap: 0; font-size: 11px; }
-  .category-art, .category-art img { width: 32px; height: 32px; }
-  .catalog-actions select { min-width: 80px; padding-inline: 2px; }
+.building-catalog {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
-@media (pointer: coarse) { .action, select, .category-filter { min-height: 44px; } }
+
+.empty {
+  margin: 0;
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.item-choice {
+  width: 100%;
+  min-width: 0;
+  color: var(--studio-text);
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: var(--studio-surface);
+  cursor: pointer;
+}
+
+.catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.catalog-actions select {
+  flex: 1;
+  min-width: 90px;
+  background: var(--studio-surface);
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr));
+  gap: 5px;
+}
+
+.action,
+select,
+.category-filter {
+  min-height: 34px;
+  padding: 3px 6px;
+  color: var(--studio-muted);
+  background: transparent;
+  border: 1px solid var(--studio-border);
+  border-radius: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.refresh {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  font-size: 16px;
+}
+
+.category-filter {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 43px;
+  padding: 3px;
+  background: var(--studio-surface);
+  color: var(--studio-text);
+}
+
+.category-art {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+}
+
+.category-art img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.catalog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding-top: 7px;
+  border-top: 1px solid var(--studio-border);
+}
+
+.catalog-heading h2 {
+  margin: 0;
+  color: var(--studio-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.catalog-heading h2 span {
+  margin-left: 4px;
+  color: var(--studio-muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
+  gap: 8px;
+}
+
+.item-card {
+  position: relative;
+  min-width: 0;
+}
+
+.enlarged {
+  grid-template-columns: repeat(auto-fill, minmax(min(235px, 100%), 1fr));
+}
+
+.enlarged .item-preview {
+  height: clamp(165px, 75cqi, 280px);
+}
+
+.enlarged .item-preview img {
+  max-width: 320px;
+}
+
+.enlarged .item-choice {
+  padding: 10px 14px;
+}
+
+.enlarged .item-name {
+  font-size: 15px;
+}
+
+.enlarged .item-meta {
+  font-size: 13px;
+}
+
+.item-choice {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: start;
+  gap: 2px;
+  height: 100%;
+  padding: 6px 8px 8px;
+  text-align: left;
+}
+
+.item-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 108px;
+  color: var(--studio-muted);
+  font-size: 27px;
+}
+
+.item-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 144px;
+  object-fit: contain;
+}
+
+.item-preview img,
+.category-art img {
+  background: var(--preview-light);
+}
+
+.item-name {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.item-meta {
+  color: var(--studio-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-mount {
+  display: block;
+}
+
+.review .item-choice {
+  border-style: dashed;
+}
+
+.remove-item {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--studio-border);
+  border-radius: 6px;
+  background: var(--studio-surface);
+  color: var(--studio-muted);
+  cursor: pointer;
+}
+
+.remove-item:not(:disabled):hover {
+  color: var(--studio-danger);
+}
+
+button:not(:disabled):hover {
+  background: var(--studio-hover);
+}
+
+button[aria-pressed='true'] {
+  color: var(--studio-accent);
+  border-color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+button,
+select {
+  scroll-margin-top: 205px;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
+@container (max-width: 296px) {
+  .categories {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .category-filter {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    font-size: 11px;
+  }
+
+  .category-art,
+  .category-art img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .catalog-actions select {
+    min-width: 80px;
+    padding-inline: 2px;
+  }
+}
+
+@media (pointer: coarse) {
+
+  .action,
+  select,
+  .category-filter {
+    min-height: 44px;
+  }
+}
 </style>

@@ -3,7 +3,8 @@
     <!-- 展示3D视图的区域 -->
     <canvas ref="canvasRef" :class="{ 'box-selecting': boxSelection.active.value }"
       @lostpointercapture="boxSelection.cancel" @wheel.capture="boxSelection.blockWheel"></canvas>
-    <div v-if="boxSelection.style.value" class="viewport-selection-box" :style="boxSelection.style.value" aria-hidden="true"></div>
+    <div v-if="boxSelection.style.value" class="viewport-selection-box" :style="boxSelection.style.value"
+      aria-hidden="true"></div>
     <div v-if="!roaming.active" class="viewport-overlay">
       <div v-if="busyMessage" class="placement-hint busy" role="status">
         {{ busyMessage }}
@@ -660,8 +661,10 @@ watch(() => renderPanel.glbExportNonce, () => exportGlb())
 watch(() => renderPanel.frameSelectionNonce, frameSelection)
 watch([() => renderPanel.sectionEnabled, () => renderPanel.sectionHeight], applySection)
 watch([timeOfDay, environmentPresetId, qualityLevel, cameraPresetId, viewMode], () => {
-  renderPanel.presets = { time: timeOfDay.value, environment: environmentPresetId.value,
-    quality: qualityLevel.value, camera: cameraPresetId.value, view: viewMode.value }
+  renderPanel.presets = {
+    time: timeOfDay.value, environment: environmentPresetId.value,
+    quality: qualityLevel.value, camera: cameraPresetId.value, view: viewMode.value
+  }
 }, { immediate: true })
 watch(() => renderPanel.presetRequest, request => {
   if (!request) return
@@ -869,7 +872,7 @@ function initThreeJS() {
   scene.add(builtInEnvironment)
   rebuildBuiltInEnvironment()
   applyEnvironmentAppearance()
-  
+
   updateGroundGrid()
   editorWorld = mountEditorWorld()
   sceneGroup = editorWorld.instance.root
@@ -888,7 +891,7 @@ function initThreeJS() {
   renderer.domElement.addEventListener('pointerdown', handlePlacementPointerDown, true)
   renderer.domElement.addEventListener('pointerup', handlePlacementPointerUp, true)
   controls.addEventListener('change', refreshPlacement)
-  
+
   if (typeof ResizeObserver !== 'undefined' && containerRef.value) {
     resizeObserver = new ResizeObserver(() => handleResize())
     resizeObserver.observe(containerRef.value)
@@ -1086,13 +1089,13 @@ function renderFrame(timestamp: number) {
 }
 
 function ensureGridVisible() {
-	  if (!gridHelper || !scene) return
-	  if (!scene.children.includes(gridHelper)) {
-	    scene.add(gridHelper)
-	  }
-	  // 展示模式恒隐藏；编辑器模式下尊重渲染面板的开关。
-	  gridHelper.visible = viewMode.value === 'editor' && renderPanel.showGrid
-	}
+  if (!gridHelper || !scene) return
+  if (!scene.children.includes(gridHelper)) {
+    scene.add(gridHelper)
+  }
+  // 展示模式恒隐藏；编辑器模式下尊重渲染面板的开关。
+  gridHelper.visible = viewMode.value === 'editor' && renderPanel.showGrid
+}
 
 function resetSceneBounds() {
   hasSceneBounds = false
@@ -1253,7 +1256,7 @@ function updateScene() {
       hasFramedScene = true
     }
   }
-  
+
   refreshRoamingWorld(roamingOrigin)
   ensureGridVisible()
   applyViewMode()
@@ -1597,7 +1600,7 @@ async function commitPlacement() {
     // 点击可能早于下一帧或首次几何重建完成，按抬起点确认本次请求。
     const preview = placementDraft ?? await updatePlacementPreview()
     if (!preview || placement.request !== request || !sceneStore.canModifyManually ||
-        request.roaming && !canAimInRoaming()) return
+      request.roaming && !canAimInRoaming()) return
     const draft = 'build' in preview ? preview.build() : preview
     keepPlacementView = true
     hasFramedScene = true
@@ -2188,7 +2191,7 @@ function applyTimePreset(forceEnvironment = false) {
   // 与 moonBody 一致；否则主光会被放到地面之下面朝上打光，整晚没有有效方向光。
   // 天空 uniform、太阳/月亮实体、环境贴图太阳亮点继续用 sunDirection，不受影响。
   keyLightDirection.copy(illumination.keyDirection)
-  cloudLayer?.setLighting(keyLightDirection,preset.directionalColor,preset.exposure,timeOfDay.value === 'night')
+  cloudLayer?.setLighting(keyLightDirection, preset.directionalColor, preset.exposure, timeOfDay.value === 'night')
 
   sky.visible = preset.skyVisible && !environmentRuntime?.photographicSkyReady
   syncSkyPreset(sky, preset, atmosphere, sunDirection)
@@ -2291,14 +2294,14 @@ function updateCelestialBodies(center = lightingCenter, extent = lightingExtent)
   moonBody.scale.set(size, size, 1)
   sunBody.visible = timeOfDay.value !== 'night' && !environmentRuntime?.photographicSkyReady
   moonBody.visible = timeOfDay.value === 'night'
-  ;(sunBody.material as THREE.SpriteMaterial).opacity = Math.max(
-    0.12,
-    1 - atmosphere.cloud * 0.76 - atmosphere.rain * 0.18 - atmosphere.fog * 0.32,
-  )
-  ;(moonBody.material as THREE.SpriteMaterial).opacity = Math.max(
-    0.2,
-    0.92 - atmosphere.cloud * 0.58 - atmosphere.fog * 0.28,
-  )
+    ; (sunBody.material as THREE.SpriteMaterial).opacity = Math.max(
+      0.12,
+      1 - atmosphere.cloud * 0.76 - atmosphere.rain * 0.18 - atmosphere.fog * 0.32,
+    )
+    ; (moonBody.material as THREE.SpriteMaterial).opacity = Math.max(
+      0.2,
+      0.92 - atmosphere.cloud * 0.58 - atmosphere.fog * 0.28,
+    )
 }
 
 
@@ -2764,14 +2767,14 @@ function cleanup() {
   presentationGround?.geometry.dispose()
   const groundMaterial = presentationGround?.material
   if (groundMaterial && 'map' in groundMaterial) {
-    ;(groundMaterial as THREE.MeshStandardMaterial).map?.dispose()
+    ; (groundMaterial as THREE.MeshStandardMaterial).map?.dispose()
   }
   groundMaterial?.dispose()
   // 后期合成链路（含 SSAO / Bloom / FXAA 三张 pass 与合成 RT）统一由运行时释放。
   postProcessing?.dispose()
   postProcessing = null
   configureMaterialRendering(1)
-  configureElementBehaviorRendering(() => {})
+  configureElementBehaviorRendering(() => { })
   disposeKtx2Rendering()
   worldLookRuntime.setActivationContext(undefined)
   if (renderer) renderer.dispose()
@@ -2841,12 +2844,25 @@ canvas {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .busy::before { animation: busy-spin .9s linear infinite; }
-  .reduce-motion .busy::before { animation: none; }
+  .busy::before {
+    animation: busy-spin .9s linear infinite;
+  }
+
+  .reduce-motion .busy::before {
+    animation: none;
+  }
 }
-@keyframes busy-spin { to { transform: rotate(1turn); } }
+
+@keyframes busy-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 @media (max-width: 760px) {
-  .placement-hint.busy { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .placement-hint.busy {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
 }
 
 .viewport-toolbar {
@@ -2905,5 +2921,4 @@ canvas {
     font-size: 12px;
   }
 }
-
 </style>

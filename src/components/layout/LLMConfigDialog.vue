@@ -1,20 +1,10 @@
 <template>
   <Teleport to="body">
     <Transition name="wild-config-modal">
-      <div
-        v-if="visible"
-        ref="configOverlay"
-        class="wild-config-modal__overlay"
-        tabindex="-1"
-        @click.self="handleClose"
-        @keydown.esc="handleClose"
-      >
-        <section
-          class="wild-config-modal__panel"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="wild-config-modal-title"
-        >
+      <div v-if="visible" ref="configOverlay" class="wild-config-modal__overlay" tabindex="-1" @click.self="handleClose"
+        @keydown.esc="handleClose">
+        <section class="wild-config-modal__panel" role="dialog" aria-modal="true"
+          aria-labelledby="wild-config-modal-title">
           <header class="wild-config-modal__header">
             <h2 id="wild-config-modal-title">AI API 设置</h2>
             <button class="wild-config-modal__close" type="button" aria-label="关闭" @click="handleClose">×</button>
@@ -35,55 +25,33 @@
             </div>
             <div class="config-section">
               <label for="model-name" class="config-label">模型名称</label>
-              <input
-                id="model-name"
-                v-model="form.name"
-                type="text"
-                class="config-input"
-                placeholder="例如: qwen-plus, gpt-4, deepseek-chat"
-              />
+              <input id="model-name" v-model="form.name" type="text" class="config-input"
+                placeholder="例如: qwen-plus, gpt-4, deepseek-chat" />
               <div class="config-hint">OpenAI-compatible 服务的模型名称</div>
             </div>
 
             <div class="config-section">
               <label for="model-api-key" class="config-label">API Key</label>
-              <input
-                id="model-api-key"
-                v-model="form.api_key"
-                type="password"
-                class="config-input"
-                placeholder="留空表示不修改"
-              />
+              <input id="model-api-key" v-model="form.api_key" type="password" class="config-input"
+                placeholder="留空表示不修改" />
               <div class="config-hint">访问 LLM 服务的密钥</div>
             </div>
 
             <div class="config-section">
               <label for="model-base-url" class="config-label">Base URL</label>
-              <input
-                id="model-base-url"
-                v-model="form.base_url"
-                type="text"
-                class="config-input"
-                placeholder="留空使用默认地址"
-              />
+              <input id="model-base-url" v-model="form.base_url" type="text" class="config-input"
+                placeholder="留空使用默认地址" />
               <div class="config-hint">填写的地址优先；切换供应商时请核对地址，留空使用所选供应商默认地址。自定义供应商必须填写。</div>
             </div>
 
             <div class="config-section">
               <label for="model-thinking-budget" class="config-label">思考预算（Token）</label>
-              <input
-                id="model-thinking-budget"
-                v-model.number="form.thinking_budget"
-                type="number"
-                class="config-input"
-                min="0"
-                max="262144"
-                step="256"
-                :disabled="mimoSelected"
-              />
+              <input id="model-thinking-budget" v-model.number="form.thinking_budget" type="number" class="config-input"
+                min="0" max="262144" step="256" :disabled="mimoSelected" />
               <div class="config-hint">
                 <template v-if="mimoSelected">MiMo 不支持此 Token 预算；“设计思考”默认关闭，仅控制设计节点，规划、构件实现与修复均关闭思考。</template>
-                <template v-else>Qwen/部分 Kimi 使用 Token 预算；支持的 DeepSeek、Kimi 接口映射为推理强度。其他模型可能只支持开关或不支持控制；0 使用供应商默认值。</template>
+                <template v-else>Qwen/部分 Kimi 使用 Token 预算；支持的 DeepSeek、Kimi 接口映射为推理强度。其他模型可能只支持开关或不支持控制；0
+                  使用供应商默认值。</template>
               </div>
             </div>
 
@@ -94,7 +62,9 @@
               <div class="current-config">
                 <div class="config-item">
                   <span class="config-key">供应商:</span>
-                  <span class="config-value">{{ providers.find(p => p.value === currentConfig.resolved_provider)?.label || currentConfig.provider }}</span>
+                  <span class="config-value">{{providers.find(p => p.value === currentConfig.resolved_provider)?.label
+                    ||
+                    currentConfig.provider }}</span>
                 </div>
                 <div class="config-item">
                   <span class="config-key">模型:</span>
@@ -111,7 +81,9 @@
                 <div class="config-item">
                   <span class="config-key">思考预算:</span>
                   <span class="config-value">
-                    {{ currentConfig.resolved_provider === 'mimo' ? '由节点策略控制' : currentConfig.thinking_budget === 0 ? '供应商默认' : `${currentConfig.thinking_budget} Token` }}
+                    {{ currentConfig.resolved_provider === 'mimo' ? '由节点策略控制' : currentConfig.thinking_budget === 0 ?
+                      '供应商默认' :
+                      `${currentConfig.thinking_budget} Token` }}
                   </span>
                 </div>
                 <div class="config-item">
@@ -131,13 +103,7 @@
           </div>
 
           <footer class="wild-config-modal__footer">
-            <button
-              type="button"
-              class="btn-secondary"
-              title="测试当前输入内容，不会保存配置"
-              @click="handleTest"
-              :disabled="testing"
-            >
+            <button type="button" class="btn-secondary" title="测试当前输入内容，不会保存配置" @click="handleTest" :disabled="testing">
               {{ testing ? '测试中...' : '测试连接' }}
             </button>
             <div v-if="testResult" class="test-result" role="status">
@@ -232,7 +198,7 @@ watch(() => props.visible, async (visible) => {
 async function loadCurrentConfig() {
   try {
     currentConfig.value = (await http.get<typeof currentConfig.value>('/api/config/llm')).data
-    
+
     form.value = {
       provider: currentConfig.value.provider,
       name: currentConfig.value.name,
@@ -254,15 +220,15 @@ async function handleSave() {
     if (form.value.provider !== currentConfig.value.provider) {
       payload.provider = form.value.provider
     }
-    
+
     if (form.value.name && form.value.name !== currentConfig.value.name) {
       payload.name = form.value.name
     }
-    
+
     if (form.value.api_key) {
       payload.api_key = form.value.api_key
     }
-    
+
     if (form.value.base_url !== currentConfig.value.base_url) {
       payload.base_url = form.value.base_url
     }
@@ -270,14 +236,14 @@ async function handleSave() {
     if (form.value.thinking_budget !== currentConfig.value.thinking_budget) {
       payload.thinking_budget = form.value.thinking_budget
     }
-    
+
     if (Object.keys(payload).length === 0) {
       ElMessage.warning('没有修改任何配置')
       return
     }
-    
+
     const { data } = await http.post('/api/config/llm', payload)
-    
+
     if (data.success) {
       ElMessage.success(data.config?.persistent
         ? '配置已保存到持久化文件，并已热重载'
@@ -299,7 +265,7 @@ async function handleTest() {
   testing.value = true
   testResult.value = null
   const startTime = Date.now()
-  
+
   try {
     const { data } = await http.post('/api/config/llm/test', {
       provider: form.value.provider,
@@ -307,9 +273,9 @@ async function handleTest() {
       api_key: form.value.api_key || null,
       base_url: form.value.base_url,
     })
-    
+
     const latency = Date.now() - startTime
-    
+
     if (data.success) {
       testResult.value = {
         success: true,
@@ -528,7 +494,11 @@ function handleClose() {
   overflow-wrap: anywhere;
 }
 
-.config-actions { display: flex; margin-left: auto; gap: 8px; }
+.config-actions {
+  display: flex;
+  margin-left: auto;
+  gap: 8px;
+}
 
 .test-success {
   color: var(--studio-accent);
@@ -614,8 +584,21 @@ function handleClose() {
     padding-left: 16px;
   }
 
-  .test-result { order: -1; flex-basis: 100%; }
-  .config-input { min-height: 44px; font-size: 16px; }
-  .btn-primary, .btn-secondary { min-width: 0; min-height: 44px; padding-inline: 10px; }
+  .test-result {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .config-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 10px;
+  }
 }
 </style>

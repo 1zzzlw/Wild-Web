@@ -3,11 +3,12 @@
     <svg ref="canvas" class="plan-canvas"
       :class="{ drawing, panning: !boxSelection.active.value && (panMode || gesture?.kind === 'pan'), 'box-selecting': boxSelection.active.value }"
       :viewBox="viewBox.join(' ')" tabindex="0" aria-label="平面绘图画布" @keydown="onKeydown" @contextmenu.prevent="exitPlan"
-      @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp"
-      @pointerleave="onPointerLeave" @pointercancel="cancelPointer" @lostpointercapture="cancelPointer" @wheel="onWheel">
+      @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointerleave="onPointerLeave"
+      @pointercancel="cancelPointer" @lostpointercapture="cancelPointer" @wheel="onWheel">
       <defs v-memo="[gridSize, canvasRect, wallsWithOpenings, movement, selectedIds]">
         <pattern :id="`${svgId}-minor`" :width="gridSize / 5" :height="gridSize / 5" patternUnits="userSpaceOnUse">
-          <path :d="`M ${gridSize / 5} 0 H 0 V ${gridSize / 5}`" class="grid-minor" vector-effect="non-scaling-stroke" />
+          <path :d="`M ${gridSize / 5} 0 H 0 V ${gridSize / 5}`" class="grid-minor"
+            vector-effect="non-scaling-stroke" />
         </pattern>
         <pattern :id="`${svgId}-major`" :width="gridSize" :height="gridSize" patternUnits="userSpaceOnUse">
           <rect :width="gridSize" :height="gridSize" :fill="`url(#${svgId}-minor)`" />
@@ -35,10 +36,11 @@
         <path v-for="(line, index) in editor.belowOutlines" :key="index" :d="path(line.points, line.closed)" />
       </g>
       <g class="plan-walls" v-memo="[drawnWalls, selectedIds, hovered, movement, pixelsPerMeter, draft?.hostId]">
-        <g v-for="wall in drawnWalls" :key="wall.id" :data-plan-id="wall.id"
-          :transform="objectOffset(wall.id)" :class="{ selected: isHighlighted(wall.id), host: draft?.hostId === wall.id }">
+        <g v-for="wall in drawnWalls" :key="wall.id" :data-plan-id="wall.id" :transform="objectOffset(wall.id)"
+          :class="{ selected: isHighlighted(wall.id), host: draft?.hostId === wall.id }">
           <path :d="wall.d" class="wall-hit" :stroke-width="Math.max(wall.thickness, 12 / pixelsPerMeter)" />
-          <path :d="wall.d" class="wall-body" :stroke-width="wall.thickness" :mask="wall.maskId ? `url(#${wall.maskId})` : undefined" />
+          <path :d="wall.d" class="wall-body" :stroke-width="wall.thickness"
+            :mask="wall.maskId ? `url(#${wall.maskId})` : undefined" />
           <title>墙 · {{ wall.id }}</title>
         </g>
       </g>
@@ -61,30 +63,44 @@
         <path v-if="draft.points.length > 1" :d="path(draft.points, draft.closed)" :class="{ closed: draft.closed }" />
         <path v-if="draft.item && itemOutline" :d="itemOutline" :transform="itemTransform" class="closed" />
         <path v-for="(shape, index) in placementOutlines" :key="index" :d="shape" class="closed" />
-        <circle v-for="(anchor, index) in editor.points" :key="index" :cx="anchor[0]" :cy="anchor[1]" :r="3 / pixelsPerMeter" />
+        <circle v-for="(anchor, index) in editor.points" :key="index" :cx="anchor[0]" :cy="anchor[1]"
+          :r="3 / pixelsPerMeter" />
         <circle :cx="draft.point[0]" :cy="draft.point[1]" :r="4 / pixelsPerMeter" />
         <text v-if="draftMeasure" :x="draft.point[0] + 10 / pixelsPerMeter" :y="draft.point[1] - 10 / pixelsPerMeter"
           :font-size="13 / pixelsPerMeter">{{ draftMeasure }}</text>
       </g>
     </svg>
-    <div v-if="boxSelection.style.value" class="viewport-selection-box" :style="boxSelection.style.value" aria-hidden="true"></div>
+    <div v-if="boxSelection.style.value" class="viewport-selection-box" :style="boxSelection.style.value"
+      aria-hidden="true"></div>
 
     <div class="plan-top-tools">
       <PlanLevelPicker v-if="active && scene.document" />
       <div class="plan-controls" role="group" aria-label="平面视图工具">
-        <button type="button" aria-label="平移画布" title="平移画布，也可按住中键拖动" :aria-pressed="panMode" @click="panMode = !panMode"><Rank /></button>
-        <button type="button" aria-label="缩小平面图" title="缩小" @click="zoom(1 / 1.25)"><Minus /></button>
-        <button type="button" aria-label="放大平面图" title="放大" @click="zoom(1.25)"><Plus /></button>
-        <button type="button" aria-label="适应平面图" title="适应平面图" @click="fitToPlan"><Aim /></button>
-        <button v-if="editor.underlay" type="button" aria-label="显示 CAD 底图" title="切换 CAD 底图" :aria-pressed="editor.showUnderlay"
-          @click="editor.showUnderlay = !editor.showUnderlay"><View /></button>
+        <button type="button" aria-label="平移画布" title="平移画布，也可按住中键拖动" :aria-pressed="panMode"
+          @click="panMode = !panMode">
+          <Rank />
+        </button>
+        <button type="button" aria-label="缩小平面图" title="缩小" @click="zoom(1 / 1.25)">
+          <Minus />
+        </button>
+        <button type="button" aria-label="放大平面图" title="放大" @click="zoom(1.25)">
+          <Plus />
+        </button>
+        <button type="button" aria-label="适应平面图" title="适应平面图" @click="fitToPlan">
+          <Aim />
+        </button>
+        <button v-if="editor.underlay" type="button" aria-label="显示 CAD 底图" title="切换 CAD 底图"
+          :aria-pressed="editor.showUnderlay" @click="editor.showUnderlay = !editor.showUnderlay">
+          <View />
+        </button>
       </div>
     </div>
 
     <div class="plan-footer">
       <div class="plan-instructions" role="status">
         <span :class="{ 'error-text': draft?.reason && !draft.valid }">{{ instruction }}</span>
-        <button v-if="editor.canFinish && !inputLocked" type="button" @click="editor.finish()">完成{{ editor.activeTool.label }}</button>
+        <button v-if="editor.canFinish && !inputLocked" type="button" @click="editor.finish()">完成{{
+          editor.activeTool.label }}</button>
       </div>
       <div class="scale-rule" aria-hidden="true">
         <span :style="{ width: `${gridSize * pixelsPerMeter}px` }" />{{ gridSize }} m
@@ -192,8 +208,8 @@ const placementOutlines = computed(() => {
   if (host) candidate.geometry.elements.push(host)
   const plan = getFloorPlan(candidate, editor.baseY, editor.levels)
   return [...plan.floors.map(floor => path(floor.points, true)), ...plan.items.map(item => path(item.points, true)),
-    ...plan.walls.filter(wall => wall.id !== host?.id).map(wall => path(wall.path)),
-    ...plan.openings.map(opening => path([opening.start, opening.end]))]
+  ...plan.walls.filter(wall => wall.id !== host?.id).map(wall => path(wall.path)),
+  ...plan.openings.map(opening => path([opening.start, opening.end]))]
 })
 const draftMeasure = computed(() => {
   if (!draft.value || draft.value.points.length < 2) return ''
@@ -365,7 +381,7 @@ function onPointerMove(event: PointerEvent) {
   if (current && event.pointerId !== current.pointerId) return
   if (current?.kind === 'pan') {
     center.value = [current.center[0] - (event.clientX - current.client[0]) / pixelsPerMeter.value,
-      current.center[1] - (event.clientY - current.client[1]) / pixelsPerMeter.value]
+    current.center[1] - (event.clientY - current.client[1]) / pixelsPerMeter.value]
     return
   }
   if (props.inputLocked) return
@@ -529,7 +545,7 @@ watch(() => scene.editPreview, (preview, previous) => {
     const origin = motion.pivot ? `${motion.pivot[0]}px ${motion.pivot[2]}px` : 'center'
     const transform = motion.kind === 'rotate' ? 'rotate(90deg)' : 'scale(.001)'
     const animation = shape.animate([{ transform, transformOrigin: origin },
-      { transform: 'none', transformOrigin: origin }], { duration, easing: 'ease-out' })
+    { transform: 'none', transformOrigin: origin }], { duration, easing: 'ease-out' })
     animation.currentTime = elapsed
   }
 }, { flush: 'post' })
@@ -557,53 +573,294 @@ onUnmounted(() => { clearGesture(); observer?.disconnect() })
 </script>
 
 <style scoped>
-.floor-plan { position: absolute; inset: var(--tools-top, 0) 0 0 var(--plan-sidebar); background: var(--studio-surface); color: var(--studio-text); overflow: hidden; }
-.plan-canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
-.plan-canvas:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: -2px; }
-.plan-canvas.drawing { cursor: crosshair; }
-.plan-canvas.panning { cursor: grab; }
-.plan-canvas.panning:active { cursor: grabbing; }
-.grid-minor, .grid-major { fill: none; stroke-width: 1px; }
-.grid-minor { stroke: color-mix(in srgb, var(--studio-text) 8%, transparent); }
-.grid-major { stroke: color-mix(in srgb, var(--studio-text) 17%, transparent); }
-.underlay { pointer-events: none; }
-.underlay path { fill: none; stroke: var(--studio-muted); opacity: .55; stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.below-reference { pointer-events: none; }
-.below-reference path { fill: none; stroke: var(--studio-accent); opacity: .47; stroke-width: 1.25px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
-.plan-floors path, .plan-items path { fill: color-mix(in srgb, var(--studio-accent) 8%, transparent); stroke: var(--studio-accent-border); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.plan-items path { fill: color-mix(in srgb, var(--studio-accent) 16%, var(--studio-surface)); stroke: var(--studio-accent); }
-.plan-walls path, .plan-openings path, .draft path { fill: none; }
-.wall-hit, .opening-hit { stroke: transparent; pointer-events: stroke; }
-.wall-body { stroke: var(--studio-text); stroke-linejoin: round; pointer-events: none; }
-.opening-hit { stroke-width: 12px; vector-effect: non-scaling-stroke; }
-.opening-symbol { stroke: var(--studio-text); stroke-width: 1.4px; vector-effect: non-scaling-stroke; pointer-events: stroke; }
-.window .opening-symbol, .bay_window .opening-symbol { stroke: var(--studio-muted); }
-.plan-walls .selected .wall-body, .plan-walls .host .wall-body, .plan-openings .selected .opening-symbol { stroke: var(--studio-accent); }
-.plan-items .selected, .plan-floors .selected { stroke: var(--studio-accent); stroke-width: 2px; }
-.draft { --draft-color: var(--studio-accent); pointer-events: none; }
-.draft.invalid { --draft-color: var(--studio-danger); }
-.draft path { stroke: var(--draft-color); stroke-width: 1.8px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
-.draft .closed { fill: color-mix(in srgb, var(--draft-color) 10%, transparent); }
-.draft circle { fill: var(--studio-surface); stroke: var(--draft-color); stroke-width: 2px; vector-effect: non-scaling-stroke; }
-.draft text { fill: var(--draft-color); stroke: var(--studio-surface); stroke-width: 3px; paint-order: stroke; font-weight: 650; vector-effect: non-scaling-stroke; }
-.plan-top-tools { position: absolute; inset: 10px 14px auto; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px; pointer-events: none; }
-.plan-top-tools > * { pointer-events: auto; }
-.plan-controls, .plan-footer { display: flex; align-items: center; gap: 5px; }
-.plan-controls { margin-left: auto; border: 1px solid var(--studio-border); border-radius: 9px; padding: 3px; background: var(--studio-glass-dense); }
-.plan-controls button, .plan-instructions button { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: transparent; color: var(--studio-text); cursor: pointer; }
-.plan-controls button { width: 36px; height: 36px; }
-.plan-controls button svg { width: 17px; height: 17px; }
-.plan-controls button:hover, .plan-controls button[aria-pressed='true'], .plan-instructions button:hover { background: var(--studio-hover); color: var(--studio-accent); }
-.plan-controls button:focus-visible, .plan-instructions button:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: -2px; }
-.plan-footer { position: absolute; left: 14px; right: 14px; bottom: 14px; justify-content: space-between; pointer-events: none; }
-.plan-instructions, .scale-rule { padding: 6px 9px; border-radius: 6px; background: var(--studio-glass-dense); font-size: 12px; }
-.plan-instructions button { margin-left: 5px; padding: 4px 7px; color: var(--studio-accent); background: var(--studio-hover); pointer-events: auto; }
-.error-text { color: var(--studio-danger); }
-.scale-rule { display: flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap; }
-.scale-rule span { display: inline-block; height: 6px; border: solid var(--studio-text); border-width: 0 1px 2px; }
+.floor-plan {
+  position: absolute;
+  inset: var(--tools-top, 0) 0 0 var(--plan-sidebar);
+  background: var(--studio-surface);
+  color: var(--studio-text);
+  overflow: hidden;
+}
+
+.plan-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+
+.plan-canvas:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: -2px;
+}
+
+.plan-canvas.drawing {
+  cursor: crosshair;
+}
+
+.plan-canvas.panning {
+  cursor: grab;
+}
+
+.plan-canvas.panning:active {
+  cursor: grabbing;
+}
+
+.grid-minor,
+.grid-major {
+  fill: none;
+  stroke-width: 1px;
+}
+
+.grid-minor {
+  stroke: color-mix(in srgb, var(--studio-text) 8%, transparent);
+}
+
+.grid-major {
+  stroke: color-mix(in srgb, var(--studio-text) 17%, transparent);
+}
+
+.underlay {
+  pointer-events: none;
+}
+
+.underlay path {
+  fill: none;
+  stroke: var(--studio-muted);
+  opacity: .55;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.below-reference {
+  pointer-events: none;
+}
+
+.below-reference path {
+  fill: none;
+  stroke: var(--studio-accent);
+  opacity: .47;
+  stroke-width: 1.25px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-floors path,
+.plan-items path {
+  fill: color-mix(in srgb, var(--studio-accent) 8%, transparent);
+  stroke: var(--studio-accent-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-items path {
+  fill: color-mix(in srgb, var(--studio-accent) 16%, var(--studio-surface));
+  stroke: var(--studio-accent);
+}
+
+.plan-walls path,
+.plan-openings path,
+.draft path {
+  fill: none;
+}
+
+.wall-hit,
+.opening-hit {
+  stroke: transparent;
+  pointer-events: stroke;
+}
+
+.wall-body {
+  stroke: var(--studio-text);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.opening-hit {
+  stroke-width: 12px;
+  vector-effect: non-scaling-stroke;
+}
+
+.opening-symbol {
+  stroke: var(--studio-text);
+  stroke-width: 1.4px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+
+.window .opening-symbol,
+.bay_window .opening-symbol {
+  stroke: var(--studio-muted);
+}
+
+.plan-walls .selected .wall-body,
+.plan-walls .host .wall-body,
+.plan-openings .selected .opening-symbol {
+  stroke: var(--studio-accent);
+}
+
+.plan-items .selected,
+.plan-floors .selected {
+  stroke: var(--studio-accent);
+  stroke-width: 2px;
+}
+
+.draft {
+  --draft-color: var(--studio-accent);
+  pointer-events: none;
+}
+
+.draft.invalid {
+  --draft-color: var(--studio-danger);
+}
+
+.draft path {
+  stroke: var(--draft-color);
+  stroke-width: 1.8px;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.draft .closed {
+  fill: color-mix(in srgb, var(--draft-color) 10%, transparent);
+}
+
+.draft circle {
+  fill: var(--studio-surface);
+  stroke: var(--draft-color);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.draft text {
+  fill: var(--draft-color);
+  stroke: var(--studio-surface);
+  stroke-width: 3px;
+  paint-order: stroke;
+  font-weight: 650;
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-top-tools {
+  position: absolute;
+  inset: 10px 14px auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.plan-top-tools>* {
+  pointer-events: auto;
+}
+
+.plan-controls,
+.plan-footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.plan-controls {
+  margin-left: auto;
+  border: 1px solid var(--studio-border);
+  border-radius: 9px;
+  padding: 3px;
+  background: var(--studio-glass-dense);
+}
+
+.plan-controls button,
+.plan-instructions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--studio-text);
+  cursor: pointer;
+}
+
+.plan-controls button {
+  width: 36px;
+  height: 36px;
+}
+
+.plan-controls button svg {
+  width: 17px;
+  height: 17px;
+}
+
+.plan-controls button:hover,
+.plan-controls button[aria-pressed='true'],
+.plan-instructions button:hover {
+  background: var(--studio-hover);
+  color: var(--studio-accent);
+}
+
+.plan-controls button:focus-visible,
+.plan-instructions button:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: -2px;
+}
+
+.plan-footer {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.plan-instructions,
+.scale-rule {
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--studio-glass-dense);
+  font-size: 12px;
+}
+
+.plan-instructions button {
+  margin-left: 5px;
+  padding: 4px 7px;
+  color: var(--studio-accent);
+  background: var(--studio-hover);
+  pointer-events: auto;
+}
+
+.error-text {
+  color: var(--studio-danger);
+}
+
+.scale-rule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.scale-rule span {
+  display: inline-block;
+  height: 6px;
+  border: solid var(--studio-text);
+  border-width: 0 1px 2px;
+}
+
 @media (max-width: 760px) {
-  .floor-plan { left: 0; }
-  .plan-top-tools { justify-content: flex-end; }
-  .plan-controls { margin-left: 0; }
+  .floor-plan {
+    left: 0;
+  }
+
+  .plan-top-tools {
+    justify-content: flex-end;
+  }
+
+  .plan-controls {
+    margin-left: 0;
+  }
 }
 </style>

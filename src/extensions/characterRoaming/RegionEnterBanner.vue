@@ -51,10 +51,25 @@ onBeforeUnmount(() => { banners.value = [] })
 }
 
 @keyframes region-banner-enter {
-  0% { opacity: 0; transform: translate(-50%, 8px); }
-  14% { opacity: 1; transform: translate(-50%, 0); }
-  80% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -6px); }
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -65,9 +80,24 @@ onBeforeUnmount(() => { banners.value = [] })
 }
 
 @keyframes region-banner-fade {
-  0% { opacity: 0; transform: translate(-50%, 0); }
-  14% { opacity: 1; transform: translate(-50%, 0); }
-  80% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, 0); }
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
 }
 </style>

@@ -72,8 +72,10 @@ export function useBoxSelection(select: (rect: DOMRect) => void) {
     const viewport = current.target.getBoundingClientRect()
     const x = Math.min(viewport.right, Math.max(viewport.left, event.clientX))
     const y = Math.min(viewport.bottom, Math.max(viewport.top, event.clientY))
-    drag.value = { ...current, rect: new DOMRect(Math.min(current.x, x), Math.min(current.y, y),
-      Math.abs(current.x - x), Math.abs(current.y - y)) }
+    drag.value = {
+      ...current, rect: new DOMRect(Math.min(current.x, x), Math.min(current.y, y),
+        Math.abs(current.x - x), Math.abs(current.y - y))
+    }
     return true
   }
 

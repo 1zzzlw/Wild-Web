@@ -6,13 +6,8 @@
       <section>
         <div class="section-title">内置预设</div>
         <div class="preset-grid">
-          <button
-            v-for="preset in PROCEDURAL_BRICK_PRESETS"
-            :key="preset.id"
-            class="preset-card"
-            type="button"
-            @click="loadMaterial(preset.material, preset.id)"
-          >
+          <button v-for="preset in PROCEDURAL_BRICK_PRESETS" :key="preset.id" class="preset-card" type="button"
+            @click="loadMaterial(preset.material, preset.id)">
             <span class="preset-swatch" :style="swatchStyle(preset.material)" />
             <span><b>{{ preset.name }}</b><small>{{ preset.description }}</small></span>
           </button>
@@ -27,7 +22,8 @@
               <span class="preset-swatch" :style="swatchStyle(saved.material)" />
               <span>{{ saved.materialName }}</span>
             </button>
-            <button type="button" class="saved-remove" title="从本机材质库移除" @click="removeSaved(saved.materialName)">×</button>
+            <button type="button" class="saved-remove" title="从本机材质库移除"
+              @click="removeSaved(saved.materialName)">×</button>
           </div>
         </div>
       </section>
@@ -42,20 +38,27 @@
         <div class="form-grid">
           <label><span>砖面颜色</span><input v-model="form.baseColor" type="color" /></label>
           <label><span>砖色变化</span><input v-model="form.secondaryColor" type="color" /></label>
-          <label><span>砖宽 (m)</span><input v-model.number="form.brickWidth" type="number" min="0.04" max="2" step="0.01" /></label>
-          <label><span>砖高 (m)</span><input v-model.number="form.brickHeight" type="number" min="0.02" max="1" step="0.005" /></label>
-          <label><span>砖缝宽 (m)</span><input v-model.number="form.mortarWidth" type="number" min="0.002" max="0.03" step="0.001" /></label>
-          <label><span>砖缝凹陷 (m)</span><input v-model.number="form.mortarDepth" type="number" min="0" max="0.02" step="0.001" /></label>
+          <label><span>砖宽 (m)</span><input v-model.number="form.brickWidth" type="number" min="0.04" max="2"
+              step="0.01" /></label>
+          <label><span>砖高 (m)</span><input v-model.number="form.brickHeight" type="number" min="0.02" max="1"
+              step="0.005" /></label>
+          <label><span>砖缝宽 (m)</span><input v-model.number="form.mortarWidth" type="number" min="0.002" max="0.03"
+              step="0.001" /></label>
+          <label><span>砖缝凹陷 (m)</span><input v-model.number="form.mortarDepth" type="number" min="0" max="0.02"
+              step="0.001" /></label>
           <label>
             <span>砌筑方式</span>
-            <select v-model="form.bond"><option value="running">错缝</option><option value="stack">齐缝</option></select>
+            <select v-model="form.bond">
+              <option value="running">错缝</option>
+              <option value="stack">齐缝</option>
+            </select>
           </label>
-          <label><span>随机种子</span><input v-model.number="form.seed" type="number" min="0" max="2147483647" step="1" /></label>
+          <label><span>随机种子</span><input v-model.number="form.seed" type="number" min="0" max="2147483647"
+              step="1" /></label>
         </div>
 
         <InspectorSlider v-for="(label, key) in variations" :key="key" :label="label"
-          :value="Math.round(form[key] * 100)" :max="100" :step="1" unit="%"
-          @change="form[key] = $event / 100" />
+          :value="Math.round(form[key] * 100)" :max="100" :step="1" unit="%" @change="form[key] = $event / 100" />
 
         <label class="wide-field">
           <span>风化尺度</span>
@@ -308,14 +311,42 @@ function swatchStyle(material: MaterialDef): Record<string, string> {
   color: var(--studio-text);
 }
 
-summary { padding: 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
-.preset-card small { color: var(--studio-muted); line-height: 1.4; }
+summary {
+  padding: 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
 
-.panel-body { padding: 0 12px 12px; border-top: 1px solid var(--studio-border); }
-section { padding-top: 12px; }
-.section-title { margin-bottom: 8px; color: var(--studio-muted); font-size: 12px; font-weight: 650; letter-spacing: .04em; }
-.preset-grid { display: grid; gap: 7px; }
-.preset-card, .saved-load {
+.preset-card small {
+  color: var(--studio-muted);
+  line-height: 1.4;
+}
+
+.panel-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--studio-border);
+}
+
+section {
+  padding-top: 12px;
+}
+
+.section-title {
+  margin-bottom: 8px;
+  color: var(--studio-muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+
+.preset-grid {
+  display: grid;
+  gap: 7px;
+}
+
+.preset-card,
+.saved-load {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -327,24 +358,98 @@ section { padding-top: 12px; }
   text-align: left;
   cursor: pointer;
 }
-.preset-card { padding: 8px; }
-.preset-card > span:last-child { display: grid; gap: 2px; }
-.preset-card:hover, .saved-load:hover { border-color: var(--studio-accent); background: var(--studio-hover); }
-.preset-swatch { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(41, 76, 61, 0.12); }
 
-.saved-list { display: grid; gap: 5px; }
-.saved-item { display: grid; grid-template-columns: 1fr 28px; gap: 5px; }
-.saved-load { min-width: 0; padding: 5px 7px; }
-.saved-load .preset-swatch { flex-basis: 22px; width: 22px; height: 22px; }
-.saved-load span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.saved-remove { border: 0; border-radius: 6px; background: var(--studio-hover); color: var(--studio-muted); cursor: pointer; }
-.saved-remove:hover { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
+.preset-card {
+  padding: 8px;
+}
 
-.form-section { display: grid; gap: 9px; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-label { display: grid; gap: 4px; min-width: 0; color: var(--studio-muted); font-size: 12px; }
-label > span { display: flex; justify-content: space-between; gap: 8px; }
-input, select {
+.preset-card>span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.preset-card:hover,
+.saved-load:hover {
+  border-color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+.preset-swatch {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(41, 76, 61, 0.12);
+}
+
+.saved-list {
+  display: grid;
+  gap: 5px;
+}
+
+.saved-item {
+  display: grid;
+  grid-template-columns: 1fr 28px;
+  gap: 5px;
+}
+
+.saved-load {
+  min-width: 0;
+  padding: 5px 7px;
+}
+
+.saved-load .preset-swatch {
+  flex-basis: 22px;
+  width: 22px;
+  height: 22px;
+}
+
+.saved-load span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-remove {
+  border: 0;
+  border-radius: 6px;
+  background: var(--studio-hover);
+  color: var(--studio-muted);
+  cursor: pointer;
+}
+
+.saved-remove:hover {
+  color: var(--studio-danger);
+  background: rgba(166, 78, 60, 0.08);
+}
+
+.form-section {
+  display: grid;
+  gap: 9px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+
+label>span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+input,
+select {
   min-width: 0;
   height: 28px;
   box-sizing: border-box;
@@ -356,12 +461,40 @@ input, select {
   padding: 0 7px;
   font: inherit;
 }
-input:focus, select:focus { border-color: var(--studio-accent); }
-input[type='color'] { width: 100%; padding: 2px 4px; cursor: pointer; }
-.wide-field { grid-column: 1 / -1; }
-.feedback { margin: 10px 0 0; padding: 7px 9px; border-radius: 6px; font-size: 12px; line-height: 1.4; }
-.feedback.success { color: var(--studio-accent); background: var(--studio-hover); }
-.feedback.error { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
+
+input:focus,
+select:focus {
+  border-color: var(--studio-accent);
+}
+
+input[type='color'] {
+  width: 100%;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.wide-field {
+  grid-column: 1 / -1;
+}
+
+.feedback {
+  margin: 10px 0 0;
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.feedback.success {
+  color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+.feedback.error {
+  color: var(--studio-danger);
+  background: rgba(166, 78, 60, 0.08);
+}
+
 .apply-button {
   width: 100%;
   margin-top: 10px;
@@ -374,7 +507,20 @@ input[type='color'] { width: 100%; padding: 2px 4px; cursor: pointer; }
   font-weight: 650;
   cursor: pointer;
 }
-.apply-button:hover:not(:disabled) { filter: brightness(1.1); }
-.apply-button:disabled { opacity: .55; cursor: wait; }
-.footnote { margin: 7px 2px 0; color: var(--studio-muted); font-size: 12px; line-height: 1.45; }
+
+.apply-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.apply-button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.footnote {
+  margin: 7px 2px 0;
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
 </style>

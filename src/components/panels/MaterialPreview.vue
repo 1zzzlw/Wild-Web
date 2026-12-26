@@ -47,7 +47,14 @@ onBeforeUnmount(() => {
   aspect-ratio: 1;
   border-radius: 12px;
   background: radial-gradient(ellipse 36% 7% at 50% 93%, #17192055, transparent),
-              linear-gradient(145deg, #ccd1d6, #8d979f 55%, #b6bfc4);
+    linear-gradient(145deg, #ccd1d6, #8d979f 55%, #b6bfc4);
 }
-canvas, span { display: block; width: 100%; height: 100%; border-radius: inherit; }
+
+canvas,
+span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
 </style>

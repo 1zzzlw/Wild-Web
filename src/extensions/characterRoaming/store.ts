@@ -95,7 +95,7 @@ export const useCharacterRoamingStore = defineStore('characterRoaming', () => {
     try {
       const asset = await catalog.assetOf(entry.id)
       if (placement.pendingItem === pending && active.value && !inventoryOpen.value &&
-          scene.document?.id === documentId && scene.canModifyManually) {
+        scene.document?.id === documentId && scene.canModifyManually) {
         placement.begin({ kind: 'item', label: entry.label, asset }, true)
       }
     } catch (error) {

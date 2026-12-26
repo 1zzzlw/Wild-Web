@@ -1,17 +1,21 @@
 <template>
   <div class="inspector">
     <div class="inspector-tabs" role="group" aria-label="光影设置">
-      <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key"
-        @click="tab = key">{{ label }}</button>
+      <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key" @click="tab = key">{{
+        label }}</button>
     </div>
     <div v-show="tab === 'light'" class="inspector-body">
       <section class="inspector-block">
-        <div class="section-title"><h2>光照时段</h2></div>
+        <div class="section-title">
+          <h2>光照时段</h2>
+        </div>
         <div class="periods">
           <button v-for="time in TIME_ORDER" :key="time" class="period" type="button"
             :aria-pressed="render.presets.time === time" @click="render.requestPreset({ type: 'time', value: time })">
             <img :src="'/skies/' + time + '.preview.webp'" alt="" />
-            <el-icon v-if="render.presets.time === time"><Check /></el-icon>
+            <el-icon v-if="render.presets.time === time">
+              <Check />
+            </el-icon>
             <span>{{ TIME_PRESETS[time].label }}</span>
           </button>
         </div>
@@ -19,31 +23,43 @@
       <section class="inspector-block">
         <div class="section-title">
           <h2>光照微调</h2>
-          <button type="button" class="quiet-action" :disabled="!lightingChanged" @click="worldStore.setRendering(DEFAULT_LIGHTING)">
-            <el-icon><RefreshLeft /></el-icon>重置光照
+          <button type="button" class="quiet-action" :disabled="!lightingChanged"
+            @click="worldStore.setRendering(DEFAULT_LIGHTING)">
+            <el-icon>
+              <RefreshLeft />
+            </el-icon>重置光照
           </button>
         </div>
-        <InspectorSlider v-for="control in LIGHT_CONTROLS" :key="control.key"
-          :label="control.label" :value="worldStore.rendering[control.key]"
-          :min="control.min" :max="control.max" :step="control.step" :unit="control.unit"
-          @preview="updateWorldRenderingState({ [control.key]: $event })"
+        <InspectorSlider v-for="control in LIGHT_CONTROLS" :key="control.key" :label="control.label"
+          :value="worldStore.rendering[control.key]" :min="control.min" :max="control.max" :step="control.step"
+          :unit="control.unit" @preview="updateWorldRenderingState({ [control.key]: $event })"
           @change="worldStore.setRendering({ [control.key]: $event })" />
       </section>
       <section class="inspector-block">
-        <div class="section-title"><h2>场景环境</h2></div>
+        <div class="section-title">
+          <h2>场景环境</h2>
+        </div>
         <div class="choices terrain">
           <button v-for="id in ENVIRONMENT_ORDER" :key="id" type="button"
-            :aria-pressed="render.presets.environment === id" @click="render.requestPreset({ type: 'environment', value: id })">
-            <el-icon><EnvironmentIcon :preset="id" /></el-icon>{{ ENVIRONMENT_PRESETS[id].label }}
+            :aria-pressed="render.presets.environment === id"
+            @click="render.requestPreset({ type: 'environment', value: id })">
+            <el-icon>
+              <EnvironmentIcon :preset="id" />
+            </el-icon>{{ ENVIRONMENT_PRESETS[id].label }}
           </button>
         </div>
       </section>
       <section class="inspector-block">
-        <div class="section-title"><h2>渲染质量</h2><span>阴影 {{ quality.shadowMapSize }} px</span></div>
+        <div class="section-title">
+          <h2>渲染质量</h2><span>阴影 {{ quality.shadowMapSize }} px</span>
+        </div>
         <div class="choices">
           <button v-for="level in QUALITY_ORDER" :key="level" type="button"
-            :aria-pressed="render.presets.quality === level" @click="render.requestPreset({ type: 'quality', value: level })">
-            <el-icon v-if="render.presets.quality === level"><Check /></el-icon>{{ QUALITY_PRESETS[level].label }}
+            :aria-pressed="render.presets.quality === level"
+            @click="render.requestPreset({ type: 'quality', value: level })">
+            <el-icon v-if="render.presets.quality === level">
+              <Check />
+            </el-icon>{{ QUALITY_PRESETS[level].label }}
           </button>
         </div>
         <p class="note">{{ qualityHint }}</p>
@@ -59,10 +75,15 @@
         </div>
         <div class="choices weather-options">
           <button v-for="id in WORLD_WEATHER_PRESET_ORDER" :key="id" type="button"
-            :title="WORLD_WEATHER_PRESETS[id].description" :aria-pressed="activeWeatherPreset === id && worldStore.rendering.weatherEnabled"
+            :title="WORLD_WEATHER_PRESETS[id].description"
+            :aria-pressed="activeWeatherPreset === id && worldStore.rendering.weatherEnabled"
             @click="chooseWeather(id)">
-            <el-icon><component :is="weatherIcons[id]" /></el-icon>{{ WORLD_WEATHER_PRESETS[id].label }}
-            <el-icon v-if="activeWeatherPreset === id && worldStore.rendering.weatherEnabled" class="chosen"><Check /></el-icon>
+            <el-icon>
+              <component :is="weatherIcons[id]" />
+            </el-icon>{{ WORLD_WEATHER_PRESETS[id].label }}
+            <el-icon v-if="activeWeatherPreset === id && worldStore.rendering.weatherEnabled" class="chosen">
+              <Check />
+            </el-icon>
           </button>
         </div>
         <p v-if="!worldStore.rendering.weatherEnabled" class="note">天气已暂停。打开开关可恢复，选择预设可直接启用。</p>
@@ -79,7 +100,8 @@
             @change="worldStore.setEnvironment({ [control.key]: $event / 100 })" />
         </section>
         <section class="inspector-block">
-          <div class="section-title"><h2>环境效果</h2>
+          <div class="section-title">
+            <h2>环境效果</h2>
             <button type="button" class="quiet-action" @click="resetEffects">全部关闭</button>
           </div>
           <div class="effects">
@@ -198,7 +220,12 @@ function toggleEffect(id: WorldEffectId, value: string | number | boolean): void
 
 <style scoped src="./inspector.css"></style>
 <style scoped>
-.periods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.periods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
 .inspector .period {
   position: relative;
   height: clamp(80px, 26cqi, 130px);
@@ -208,7 +235,13 @@ function toggleEffect(id: WorldEffectId, value: string | number | boolean): void
   background: var(--studio-input);
   color: white;
 }
-.period img { width: 100%; height: 100%; object-fit: cover; }
+
+.period img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .period span {
   position: absolute;
   inset: auto 0 0;
@@ -216,7 +249,13 @@ function toggleEffect(id: WorldEffectId, value: string | number | boolean): void
   font-weight: 600;
   background: linear-gradient(transparent, #101821bd);
 }
-.period[aria-pressed=true], .period:hover { outline: 2px solid var(--studio-accent); outline-offset: 1px; }
+
+.period[aria-pressed=true],
+.period:hover {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 1px;
+}
+
 .period .el-icon {
   position: absolute;
   top: 6px;
@@ -227,12 +266,48 @@ function toggleEffect(id: WorldEffectId, value: string | number | boolean): void
   background: var(--studio-surface);
   color: var(--studio-accent);
 }
-.inspector .terrain button { flex-direction: column; min-height: 62px; padding: 6px 2px; }
-.terrain .el-icon { font-size: 20px; }
-.inspector .weather-options { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.inspector .weather-options button { min-height: 44px; position: relative; }
-.weather-options .chosen { position: absolute; top: 3px; right: 3px; font-size: 11px; }
-.effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
-.effects label { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
-.note { margin-top: 10px; }
+
+.inspector .terrain button {
+  flex-direction: column;
+  min-height: 62px;
+  padding: 6px 2px;
+}
+
+.terrain .el-icon {
+  font-size: 20px;
+}
+
+.inspector .weather-options {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.inspector .weather-options button {
+  min-height: 44px;
+  position: relative;
+}
+
+.weather-options .chosen {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 11px;
+}
+
+.effects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+}
+
+.effects label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+}
+
+.note {
+  margin-top: 10px;
+}
 </style>

@@ -11,8 +11,10 @@
     <div v-if="roaming.inventoryOpen" class="inventory-body">
       <div class="inventory-controls">
         <div class="inventory-categories" role="group" aria-label="背包分类">
-          <button type="button" class="button" :aria-pressed="section === 'presets'" @click="setSection('presets')">组件与形体</button>
-          <button type="button" class="button" :aria-pressed="section === 'items'" @click="setSection('items')">家具与物品</button>
+          <button type="button" class="button" :aria-pressed="section === 'presets'"
+            @click="setSection('presets')">组件与形体</button>
+          <button type="button" class="button" :aria-pressed="section === 'items'"
+            @click="setSection('items')">家具与物品</button>
         </div>
         <input v-model="keyword" type="search" placeholder="搜索名称、关键词" aria-label="搜索背包" />
       </div>
@@ -115,7 +117,7 @@ function returnToRoaming() {
 
 function handleInventoryKey(event: KeyboardEvent) {
   if (event.code !== 'KeyE' || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
-      event.target instanceof HTMLInputElement) return
+    event.target instanceof HTMLInputElement) return
   event.preventDefault()
   returnToRoaming()
 }
@@ -132,7 +134,11 @@ function handleInventoryKey(event: KeyboardEvent) {
   color: var(--studio-text);
   font-size: 12px;
 }
-.roaming-hotbar.in-backpack { display: none; }
+
+.roaming-hotbar.in-backpack {
+  display: none;
+}
+
 .slot-row {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -142,6 +148,7 @@ function handleInventoryKey(event: KeyboardEvent) {
   border-radius: 12px;
   background: var(--studio-glass-base);
 }
+
 .item-slot {
   position: relative;
   display: grid;
@@ -154,16 +161,44 @@ function handleInventoryKey(event: KeyboardEvent) {
   color: var(--studio-text);
   cursor: pointer;
 }
+
 .item-slot[aria-pressed='true'] {
   outline: 2px solid var(--studio-accent);
   outline-offset: -2px;
   background: var(--studio-hover);
 }
-.item-slot kbd { position: absolute; top: 3px; left: 5px; color: var(--studio-muted); font: 600 11px/1 monospace; }
-.item-slot img { width: 90%; height: auto; object-fit: contain; }
-.slot-fallback { overflow: hidden; padding: 13px 2px 2px; font-size: 10px; max-height: 100%; }
-.hotbar-caption { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }
-.hotbar-caption > span, .inventory-shortcut {
+
+.item-slot kbd {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  color: var(--studio-muted);
+  font: 600 11px/1 monospace;
+}
+
+.item-slot img {
+  width: 90%;
+  height: auto;
+  object-fit: contain;
+}
+
+.slot-fallback {
+  overflow: hidden;
+  padding: 13px 2px 2px;
+  font-size: 10px;
+  max-height: 100%;
+}
+
+.hotbar-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.hotbar-caption>span,
+.inventory-shortcut {
   padding: 4px 8px;
   border: 1px solid var(--studio-border);
   border-radius: 6px;
@@ -171,7 +206,11 @@ function handleInventoryKey(event: KeyboardEvent) {
   background: var(--studio-glass-base);
   font: inherit;
 }
-.inventory-shortcut { cursor: pointer; }
+
+.inventory-shortcut {
+  cursor: pointer;
+}
+
 .inventory {
   position: fixed;
   inset: 0;
@@ -187,15 +226,54 @@ function handleInventoryKey(event: KeyboardEvent) {
   overflow: hidden;
   font-size: 13px;
 }
-.inventory[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
-.inventory::backdrop { background: rgb(10 17 25 / 58%); }
-.inventory-header, .inventory-controls, .slot-description { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.inventory-header h2 { font-size: 18px; }
-.inventory-header p, .empty { margin-top: 4px; color: var(--studio-muted); }
-.inventory-body { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; }
-.inventory-controls { flex-wrap: wrap; }
-.inventory-categories { display: flex; gap: 6px; }
-.button, .inventory-controls input {
+
+.inventory[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.inventory::backdrop {
+  background: rgb(10 17 25 / 58%);
+}
+
+.inventory-header,
+.inventory-controls,
+.slot-description {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inventory-header h2 {
+  font-size: 18px;
+}
+
+.inventory-header p,
+.empty {
+  margin-top: 4px;
+  color: var(--studio-muted);
+}
+
+.inventory-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+
+.inventory-controls {
+  flex-wrap: wrap;
+}
+
+.inventory-categories {
+  display: flex;
+  gap: 6px;
+}
+
+.button,
+.inventory-controls input {
   min-height: 36px;
   padding: 5px 9px;
   border: 1px solid var(--studio-border);
@@ -204,16 +282,45 @@ function handleInventoryKey(event: KeyboardEvent) {
   color: var(--studio-text);
   font: inherit;
 }
-.button { white-space: nowrap; cursor: pointer; }
-.button[aria-pressed='true'] { border-color: var(--studio-accent); color: var(--studio-accent); background: var(--studio-hover); }
-.button:disabled { opacity: .55; cursor: default; }
-.inventory-controls input { flex: 1; min-width: 145px; font-size: 16px; }
-.inventory-results { min-height: 0; height: 100%; min-width: 0; overflow: auto; padding: 2px; overscroll-behavior: contain; }
-.inventory-grid, .inventory-results :deep(.item-grid) {
+
+.button {
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button[aria-pressed='true'] {
+  border-color: var(--studio-accent);
+  color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+.button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.inventory-controls input {
+  flex: 1;
+  min-width: 145px;
+  font-size: 16px;
+}
+
+.inventory-results {
+  min-height: 0;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  padding: 2px;
+  overscroll-behavior: contain;
+}
+
+.inventory-grid,
+.inventory-results :deep(.item-grid) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(91px, 100%), 1fr));
   gap: 7px;
 }
+
 .inventory-card {
   display: grid;
   justify-items: center;
@@ -227,17 +334,63 @@ function handleInventoryKey(event: KeyboardEvent) {
   font: inherit;
   cursor: pointer;
 }
-.inventory-card img { width: min(100%, 84px); height: auto; aspect-ratio: 1; object-fit: contain; }
-.inventory-results :deep(.item-preview) { height: 78px; }
-.inventory-results :deep(.item-choice) { justify-items: center; text-align: center; }
-.inventory-results :deep(.item-meta) { display: none; }
-.button:not(:disabled):hover, .inventory-card:hover, .item-slot:hover, .inventory-shortcut:hover { border-color: var(--studio-accent-border); background: var(--studio-hover); }
-.inventory-footer { border-top: 1px solid var(--studio-border); padding-top: 8px; }
-.slot-description { margin-bottom: 6px; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 2px; }
+
+.inventory-card img {
+  width: min(100%, 84px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.inventory-results :deep(.item-preview) {
+  height: 78px;
+}
+
+.inventory-results :deep(.item-choice) {
+  justify-items: center;
+  text-align: center;
+}
+
+.inventory-results :deep(.item-meta) {
+  display: none;
+}
+
+.button:not(:disabled):hover,
+.inventory-card:hover,
+.item-slot:hover,
+.inventory-shortcut:hover {
+  border-color: var(--studio-accent-border);
+  background: var(--studio-hover);
+}
+
+.inventory-footer {
+  border-top: 1px solid var(--studio-border);
+  padding-top: 8px;
+}
+
+.slot-description {
+  margin-bottom: 6px;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+
 @media (max-width: 550px) {
-  .inventory { padding: 10px; }
-  .roaming-hotbar { bottom: calc(56px + env(safe-area-inset-bottom)); }
-  .item-slot kbd { top: 2px; left: 3px; font-size: 10px; }
+  .inventory {
+    padding: 10px;
+  }
+
+  .roaming-hotbar {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  .item-slot kbd {
+    top: 2px;
+    left: 3px;
+    font-size: 10px;
+  }
 }
 </style>

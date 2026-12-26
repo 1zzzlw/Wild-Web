@@ -13,7 +13,8 @@
           <el-input v-model="form.license" size="small" placeholder="例如：CC0 / User supplied" />
           <label>材质类别</label>
           <el-select v-model="form.materialClass" size="small">
-            <el-option v-for="option in materialClasses" :key="option.value" :label="option.label" :value="option.value" />
+            <el-option v-for="option in materialClasses" :key="option.value" :label="option.label"
+              :value="option.value" />
           </el-select>
           <label>检索标签</label>
           <el-input v-model="form.tags" size="small" placeholder="stone, warm_gray, seamless" />
@@ -86,13 +87,8 @@
             已选 {{ selectionStore.selectedIds.length }} 项：{{ selectionStore.selectedIds.join('、') }}
           </div>
 
-          <el-button
-            type="primary"
-            size="small"
-            :loading="assetStore.loading"
-            :disabled="!canSubmit"
-            @click="registerAndApply"
-          >
+          <el-button type="primary" size="small" :loading="assetStore.loading" :disabled="!canSubmit"
+            @click="registerAndApply">
             入库并写入场景
           </el-button>
         </div>
@@ -132,22 +128,11 @@
             {{ asset.classification.tags.join(' · ') }}
           </div>
           <div class="asset-actions">
-            <el-button
-              type="primary"
-              size="small"
-              plain
-              :disabled="!selectionStore.hasSelection || assetStore.loading"
-              @click="applyExistingAsset(asset)"
-            >
+            <el-button type="primary" size="small" plain :disabled="!selectionStore.hasSelection || assetStore.loading"
+              @click="applyExistingAsset(asset)">
               应用到已选 {{ selectionStore.selectedIds.length || '' }}
             </el-button>
-            <el-button
-              type="danger"
-              size="small"
-              text
-              :disabled="assetStore.loading"
-              @click="removeAsset(asset)"
-            >
+            <el-button type="danger" size="small" text :disabled="assetStore.loading" @click="removeAsset(asset)">
               从素材库移除
             </el-button>
           </div>
@@ -360,43 +345,239 @@ function formatNumber(value: number | undefined, fallback: number): string {
 </script>
 
 <style scoped>
-.asset-panel { color: var(--studio-text); font-size: 12px; }
-.panel-body, .asset-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.asset-source { border: 1px solid var(--studio-border); border-radius: 10px; background: var(--studio-surface); }
-.asset-source > summary { padding: 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
-.asset-source > :not(summary) { padding: 0 12px 12px; }
-.number-row :deep(.el-input-number) { width: 100%; }
-.asset-panel :deep(.el-input__wrapper) { min-height: 32px; }
-.asset-panel input[type=file] { max-width: 100%; }
-.hint, .selection-tip, .empty { color: var(--studio-muted); font-size: 12px; line-height: 1.5; }
-label { color: var(--studio-muted); font-size: 12px; }
-.number-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.number-row > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.color-row { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; align-items: end; }
-.color-row > div:first-child { display: flex; flex-direction: column; gap: 5px; }
-.color-control { display: flex; align-items: center; gap: 8px; }
-.color-control code { color: var(--studio-accent); font-size: 12px; }
-.parameter-help { color: var(--studio-muted); font-size: 12px; line-height: 1.4; }
-.file-list { display: flex; flex-direction: column; gap: 6px; padding: 7px; background: var(--studio-surface); border-radius: 4px; }
-.file-field { display: flex; flex-direction: column; gap: 3px; }
-.file-list details { color: var(--studio-accent); font-size: 12px; }
-.file-list summary { padding: 3px 0; cursor: pointer; }
-.optional-file { margin-top: 7px; }
-.file-field b { color: var(--studio-danger); }
-.file-field input { width: 100%; color: var(--studio-muted); font-size: 12px; }
-.message { padding: 7px; border-radius: 3px; font-size: 12px; line-height: 1.4; }
-.message.success { color: var(--studio-accent); background: var(--studio-hover); }
-.message.error { color: var(--studio-danger); background: rgba(166, 78, 60, 0.08); }
-.asset-list-header { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--studio-border); font-size: 12px; }
-.asset-list-header button { border: 0; background: transparent; color: var(--studio-accent); cursor: pointer; font-size: 12px; }
-.asset-item { display: flex; gap: 8px; padding: 7px; background: var(--studio-surface); border-left: 2px solid var(--studio-accent-border); border-radius: 3px; }
-.asset-item img { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 4px; object-fit: cover; background: var(--studio-surface); }
-.asset-info { min-width: 0; overflow-wrap: anywhere; }
-.asset-title { margin-bottom: 3px; font-size: 12px; }
-.asset-item code { color: var(--studio-accent); font-size: 12px; }
-.asset-meta { margin-top: 4px; color: var(--studio-muted); font-size: 12px; }
-.asset-parameters { margin-top: 3px; color: var(--studio-text); font-size: 12px; }
-.asset-tags { margin-top: 3px; overflow: hidden; color: var(--studio-accent); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.asset-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 7px; }
-.asset-actions :deep(.el-button + .el-button) { margin-left: 0; }
+.asset-panel {
+  color: var(--studio-text);
+  font-size: 12px;
+}
+
+.panel-body,
+.asset-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.asset-source {
+  border: 1px solid var(--studio-border);
+  border-radius: 10px;
+  background: var(--studio-surface);
+}
+
+.asset-source>summary {
+  padding: 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.asset-source> :not(summary) {
+  padding: 0 12px 12px;
+}
+
+.number-row :deep(.el-input-number) {
+  width: 100%;
+}
+
+.asset-panel :deep(.el-input__wrapper) {
+  min-height: 32px;
+}
+
+.asset-panel input[type=file] {
+  max-width: 100%;
+}
+
+.hint,
+.selection-tip,
+.empty {
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+label {
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+
+.number-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.number-row>div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.color-row {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.color-row>div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.color-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-control code {
+  color: var(--studio-accent);
+  font-size: 12px;
+}
+
+.parameter-help {
+  color: var(--studio-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px;
+  background: var(--studio-surface);
+  border-radius: 4px;
+}
+
+.file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.file-list details {
+  color: var(--studio-accent);
+  font-size: 12px;
+}
+
+.file-list summary {
+  padding: 3px 0;
+  cursor: pointer;
+}
+
+.optional-file {
+  margin-top: 7px;
+}
+
+.file-field b {
+  color: var(--studio-danger);
+}
+
+.file-field input {
+  width: 100%;
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+
+.message {
+  padding: 7px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.message.success {
+  color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+
+.message.error {
+  color: var(--studio-danger);
+  background: rgba(166, 78, 60, 0.08);
+}
+
+.asset-list-header {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--studio-border);
+  font-size: 12px;
+}
+
+.asset-list-header button {
+  border: 0;
+  background: transparent;
+  color: var(--studio-accent);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.asset-item {
+  display: flex;
+  gap: 8px;
+  padding: 7px;
+  background: var(--studio-surface);
+  border-left: 2px solid var(--studio-accent-border);
+  border-radius: 3px;
+}
+
+.asset-item img {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--studio-surface);
+}
+
+.asset-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.asset-title {
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.asset-item code {
+  color: var(--studio-accent);
+  font-size: 12px;
+}
+
+.asset-meta {
+  margin-top: 4px;
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+
+.asset-parameters {
+  margin-top: 3px;
+  color: var(--studio-text);
+  font-size: 12px;
+}
+
+.asset-tags {
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--studio-accent);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.asset-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
 </style>

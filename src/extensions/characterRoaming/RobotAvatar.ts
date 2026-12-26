@@ -16,7 +16,7 @@ export class RobotAvatar {
   private disposed = false
   private readonly atlas: THREE.Texture
 
-  constructor(requestRender: () => void = () => {}) {
+  constructor(requestRender: () => void = () => { }) {
     this.root.name = 'RoamingRobot'
     this.root.add(this.body)
     this.atlas = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}characters/wild-explorer-atlas.png`, texture => {
@@ -26,8 +26,10 @@ export class RobotAvatar {
     this.atlas.colorSpace = THREE.SRGBColorSpace
     this.atlas.minFilter = THREE.LinearFilter
     this.atlas.generateMipmaps = false
-    const cloth = new THREE.MeshStandardMaterial({ map: this.atlas, roughness: .9,
-      emissiveMap: this.atlas, emissive: 0xffffff, emissiveIntensity: .08 })
+    const cloth = new THREE.MeshStandardMaterial({
+      map: this.atlas, roughness: .9,
+      emissiveMap: this.atlas, emissive: 0xffffff, emissiveIntensity: .08
+    })
     const skin = new THREE.MeshStandardMaterial({ color: 0xeec7a5, roughness: .85 })
     const green = new THREE.MeshStandardMaterial({ color: 0x5e7356, roughness: .9 })
     const sole = new THREE.MeshStandardMaterial({ color: 0x34322e, roughness: 1 })

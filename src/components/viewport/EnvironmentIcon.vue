@@ -1,6 +1,6 @@
 <template>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" :data-environment="preset">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+    stroke-linejoin="round" aria-hidden="true" :data-environment="preset">
     <g v-if="preset === 'minimal'">
       <path d="M3 9h18M3 20h18M6 9l-3 11M10 9l-1 11M14 9l1 11M18 9l3 11M4.5 14h15" />
     </g>

@@ -1,12 +1,11 @@
 <template>
   <div class="parameter">
     <label :for="id">{{ label }}</label>
-    <input :id="id" type="range" :min="min" :max="max" :step="step" :value="display"
-      :style="{ '--fill': fill + '%' }" :aria-valuetext="display + unit"
-      @input="slide" @change="finish" @pointercancel="cancel" />
+    <input :id="id" type="range" :min="min" :max="max" :step="step" :value="display" :style="{ '--fill': fill + '%' }"
+      :aria-valuetext="display + unit" @input="slide" @change="finish" @pointercancel="cancel" />
     <div class="number">
-      <input type="number" :aria-label="label + '数值'" :min="min" :max="max" :step="step"
-        :value="display" @change="finish" @keydown.enter.prevent="blur" @keydown.esc.stop="cancel" />
+      <input type="number" :aria-label="label + '数值'" :min="min" :max="max" :step="step" :value="display"
+        @change="finish" @keydown.enter.prevent="blur" @keydown.esc.stop="cancel" />
       <span v-if="unit">{{ unit }}</span>
     </div>
   </div>
@@ -67,7 +66,14 @@ function blur(event: Event) {
   font-size: 12px;
   color: var(--studio-text);
 }
-input { min-width: 0; width: 100%; font: inherit; color: inherit; }
+
+input {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+
 input[type=range] {
   appearance: none;
   height: 30px;
@@ -76,11 +82,13 @@ input[type=range] {
   cursor: pointer;
   accent-color: var(--studio-accent);
 }
+
 input[type=range]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
   background: linear-gradient(to right, var(--studio-accent) var(--fill), var(--studio-border) var(--fill));
 }
+
 input[type=range]::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
@@ -91,10 +99,26 @@ input[type=range]::-webkit-slider-thumb {
   margin-top: -5px;
   box-shadow: 0 1px 3px var(--studio-shadow);
 }
-input[type=range]:active::-webkit-slider-thumb { background: var(--studio-accent); }
-input[type=range]::-moz-range-track { height: 4px; background: var(--studio-border); }
-input[type=range]::-moz-range-progress { height: 4px; background: var(--studio-accent); }
-input[type=range]::-moz-range-thumb { background: var(--studio-surface); border: 2px solid var(--studio-accent); }
+
+input[type=range]:active::-webkit-slider-thumb {
+  background: var(--studio-accent);
+}
+
+input[type=range]::-moz-range-track {
+  height: 4px;
+  background: var(--studio-border);
+}
+
+input[type=range]::-moz-range-progress {
+  height: 4px;
+  background: var(--studio-accent);
+}
+
+input[type=range]::-moz-range-thumb {
+  background: var(--studio-surface);
+  border: 2px solid var(--studio-accent);
+}
+
 .number {
   display: flex;
   align-items: center;
@@ -105,12 +129,37 @@ input[type=range]::-moz-range-thumb { background: var(--studio-surface); border:
   border-radius: 7px;
   font-variant-numeric: tabular-nums;
 }
-.number span { color: var(--studio-muted); }
-.number:focus-within { border-color: var(--studio-accent); }
-input[type=number] { height: 28px; text-align: right; appearance: textfield; background: none; border: none; }
-input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+.number span {
+  color: var(--studio-muted);
+}
+
+.number:focus-within {
+  border-color: var(--studio-accent);
+}
+
+input[type=number] {
+  height: 28px;
+  text-align: right;
+  appearance: textfield;
+  background: none;
+  border: none;
+}
+
+input::-webkit-inner-spin-button,
+input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
 @media (pointer: coarse) {
-  .parameter { min-height: 48px; }
-  input[type=range], input[type=number] { height: 42px; }
+  .parameter {
+    min-height: 48px;
+  }
+
+  input[type=range],
+  input[type=number] {
+    height: 42px;
+  }
 }
 </style>

@@ -1,26 +1,32 @@
 <template>
   <div class="inspector">
     <div class="inspector-tabs" role="group" aria-label="材质来源">
-      <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key"
-        @click="tab = key">{{ label }}</button>
+      <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="tab === key" @click="tab = key">{{
+        label }}</button>
     </div>
 
     <div v-show="tab === 'scene'" class="inspector-body">
       <div class="search-row">
         <label class="search">
-          <el-icon><Search /></el-icon>
+          <el-icon>
+            <Search />
+          </el-icon>
           <input v-model="query" type="search" placeholder="搜索场景材质" aria-label="搜索场景材质" />
         </label>
         <button class="action filter" type="button" :disabled="!selection.hasSelection" :aria-pressed="onlySelected"
           title="只看已选构件使用的材质" @click="onlySelected = !onlySelected">
-          <el-icon><Aim /></el-icon>已选用材
+          <el-icon>
+            <Aim />
+          </el-icon>已选用材
         </button>
       </div>
       <div v-if="materials.length" ref="swatches" class="swatch-grid">
         <button v-for="[name, material] in materials" :key="name" type="button" class="swatch"
           :aria-pressed="active === name" :title="name" @click="active = name">
           <i :style="{ backgroundColor: colorHex(material.baseColor) }">
-            <el-icon v-if="active === name"><Check /></el-icon>
+            <el-icon v-if="active === name">
+              <Check />
+            </el-icon>
           </i>
           <span>{{ name }}</span>
         </button>
@@ -40,13 +46,17 @@
             <p class="note">{{ materialType }} · {{ referenceCount }} 个直接引用</p>
             <button class="quiet-action" type="button" :disabled="!scene.canModifyManually"
               :title="bindings.length ? '复制材质，只替换可匹配的已选构件' : '为当前材质创建独立副本'" @click="duplicate">
-              <el-icon><CopyDocument /></el-icon>{{ bindings.length ? '复制并应用到已选' : '复制材质' }}
+              <el-icon>
+                <CopyDocument />
+              </el-icon>{{ bindings.length ? '复制并应用到已选' : '复制材质' }}
             </button>
           </div>
         </div>
-        <button v-if="selection.hasSelection" type="button" class="action primary apply" :disabled="!scene.canModifyManually || !bindings.length"
-          @click="applySelected">
-          <el-icon><Brush /></el-icon>{{ applyLabel }}
+        <button v-if="selection.hasSelection" type="button" class="action primary apply"
+          :disabled="!scene.canModifyManually || !bindings.length" @click="applySelected">
+          <el-icon>
+            <Brush />
+          </el-icon>{{ applyLabel }}
         </button>
         <div class="color-row">
           <span>基础颜色</span>
@@ -59,10 +69,12 @@
           @preview="preview({ [field.key]: $event })" @change="commit({ [field.key]: $event })" />
 
         <details class="advanced" :key="active">
-          <summary>涂层、透射与发光<el-icon><ArrowDown /></el-icon></summary>
-          <InspectorSlider v-for="field in advanced" :key="field.key" :label="field.label"
-            :value="field.value" :min="field.min" :max="field.max" :step="field.step"
-            @preview="preview({ [field.key]: $event })" @change="commit({ [field.key]: $event })" />
+          <summary>涂层、透射与发光<el-icon>
+              <ArrowDown />
+            </el-icon></summary>
+          <InspectorSlider v-for="field in advanced" :key="field.key" :label="field.label" :value="field.value"
+            :min="field.min" :max="field.max" :step="field.step" @preview="preview({ [field.key]: $event })"
+            @change="commit({ [field.key]: $event })" />
           <div class="color-row">
             <span>自发光色</span>
             <input type="color" aria-label="自发光色" :value="colorHex(sample.emissive)"
@@ -80,7 +92,9 @@
 
     <div v-show="tab === 'builtin'" class="inspector-body">
       <label class="search">
-        <el-icon><Search /></el-icon>
+        <el-icon>
+          <Search />
+        </el-icon>
         <input v-model="presetQuery" type="search" placeholder="搜索名称、纹理或用途" aria-label="搜索内置材质" />
       </label>
       <p class="note preset-tip">{{ selection.hasSelection ? '点击材质可直接应用到匹配的已选构件。' : '点击材质即可添加到场景并编辑。' }}</p>
@@ -91,7 +105,9 @@
             <img v-if="previews[preset.id]" :src="previews[preset.id]" alt="" />
             <i v-else :style="{ background: colorHex(preset.material.baseColor) }"></i>
           </div>
-          <span>{{ preset.name }}<el-icon><Plus /></el-icon></span>
+          <span>{{ preset.name }}<el-icon>
+              <Plus />
+            </el-icon></span>
         </button>
       </div>
       <div v-if="!presets.length" class="empty">
@@ -365,7 +381,12 @@ async function applySelected() {
 </script>
 <style scoped src="./inspector.css"></style>
 <style scoped>
-.search-row { display: flex; align-items: center; gap: 8px; }
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .search {
   display: flex;
   align-items: center;
@@ -378,16 +399,71 @@ async function applySelected() {
   flex: 1;
   min-width: 0;
 }
-.search:focus-within { border-color: var(--studio-accent); }
-.inspector .search input { min-width: 0; width: 100%; height: 34px; border: none; outline: none; background: none; }
-.inspector .search input::placeholder { color: var(--studio-muted); }
-.inspector .filter { flex: none; padding-inline: 8px; }
-.inspector .filter[aria-pressed=true] { background: var(--studio-hover); border-color: var(--studio-accent); }
-.swatch-grid, .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; }
-.swatch-grid { position: relative; margin: 12px -2px; max-height: 142px; overflow-y: auto; padding: 2px; }
-.inspector .swatch { min-width: 0; padding: 3px; color: var(--studio-muted); }
-.swatch i { display: block; height: 36px; border-radius: 5px; border: 1px solid var(--studio-border); position: relative; }
-.swatch span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 3px 1px 0; }
+
+.search:focus-within {
+  border-color: var(--studio-accent);
+}
+
+.inspector .search input {
+  min-width: 0;
+  width: 100%;
+  height: 34px;
+  border: none;
+  outline: none;
+  background: none;
+}
+
+.inspector .search input::placeholder {
+  color: var(--studio-muted);
+}
+
+.inspector .filter {
+  flex: none;
+  padding-inline: 8px;
+}
+
+.inspector .filter[aria-pressed=true] {
+  background: var(--studio-hover);
+  border-color: var(--studio-accent);
+}
+
+.swatch-grid,
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 8px;
+}
+
+.swatch-grid {
+  position: relative;
+  margin: 12px -2px;
+  max-height: 142px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.inspector .swatch {
+  min-width: 0;
+  padding: 3px;
+  color: var(--studio-muted);
+}
+
+.swatch i {
+  display: block;
+  height: 36px;
+  border-radius: 5px;
+  border: 1px solid var(--studio-border);
+  position: relative;
+}
+
+.swatch span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 3px 1px 0;
+}
+
 .swatch .el-icon {
   position: absolute;
   top: 4px;
@@ -401,33 +477,169 @@ async function applySelected() {
   color: var(--studio-accent);
   border: none;
 }
-.inspector .swatch:hover, .inspector .preset:hover { border-color: var(--studio-accent-border); background: var(--studio-hover); }
-.inspector .swatch[aria-pressed=true] { border-color: var(--studio-accent); color: var(--studio-accent); font-weight: 600; }
-.empty { text-align: center; padding: 32px 0; color: var(--studio-muted); }
-.empty p { margin-bottom: 12px; }
-.editor { padding-top: 14px; border-top: 1px solid var(--studio-border); }
-.overview { display: grid; grid-template-columns: clamp(86px, 29cqi, 124px) minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 12px; }
-.summary { min-width: 0; }
-.summary h2 { margin-bottom: 4px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
-.summary .quiet-action { margin-top: 6px; padding-left: 0; }
-.color-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.color-row span { width: 5em; }
-.color-row input { height: 30px; background: var(--studio-input); border: 1px solid var(--studio-border); border-radius: 7px; }
-.color-row input[type=color] { flex: 1; min-width: 0; padding: 2px; cursor: pointer; }
-.color-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
-.color-row input[type=color]::-webkit-color-swatch { border: 0; border-radius: 4px; }
-.inspector .hex { width: 82px; font: 12px ui-monospace, monospace; text-align: center; text-transform: uppercase; }
-.advanced { margin: 8px 0 12px; border-block: 1px solid var(--studio-border); }
-.advanced[open] { padding-bottom: 10px; }
-.advanced summary { display: flex; align-items: center; justify-content: space-between; min-height: 42px; cursor: pointer; font-weight: 600; }
-.advanced[open] summary .el-icon { transform: rotate(180deg); }
-.apply { width: 100%; margin-bottom: 10px; }
-.preset-tip { margin: 10px 0 14px; }
-.preset-grid { grid-template-columns: repeat(auto-fill, minmax(113px, 1fr)); gap: 12px; }
-.inspector .preset { padding: 0; overflow: hidden; background: var(--studio-surface); border: 1px solid var(--studio-border); }
-.thumbnail { display: grid; place-items: center; aspect-ratio: 1.5; background: linear-gradient(135deg, #c3ccd2, #858c94); }
-.thumbnail img { display: block; width: 100%; height: 100%; }
-.thumbnail i { width: 60%; height: 64%; border-radius: 6px; }
-.preset span { display: flex; align-items: center; justify-content: space-between; padding: 9px; }
-.preset .el-icon { color: var(--studio-accent); }
+
+.inspector .swatch:hover,
+.inspector .preset:hover {
+  border-color: var(--studio-accent-border);
+  background: var(--studio-hover);
+}
+
+.inspector .swatch[aria-pressed=true] {
+  border-color: var(--studio-accent);
+  color: var(--studio-accent);
+  font-weight: 600;
+}
+
+.empty {
+  text-align: center;
+  padding: 32px 0;
+  color: var(--studio-muted);
+}
+
+.empty p {
+  margin-bottom: 12px;
+}
+
+.editor {
+  padding-top: 14px;
+  border-top: 1px solid var(--studio-border);
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: clamp(86px, 29cqi, 124px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.summary {
+  min-width: 0;
+}
+
+.summary h2 {
+  margin-bottom: 4px;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.summary .quiet-action {
+  margin-top: 6px;
+  padding-left: 0;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.color-row span {
+  width: 5em;
+}
+
+.color-row input {
+  height: 30px;
+  background: var(--studio-input);
+  border: 1px solid var(--studio-border);
+  border-radius: 7px;
+}
+
+.color-row input[type=color] {
+  flex: 1;
+  min-width: 0;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.color-row input[type=color]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-row input[type=color]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
+}
+
+.inspector .hex {
+  width: 82px;
+  font: 12px ui-monospace, monospace;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.advanced {
+  margin: 8px 0 12px;
+  border-block: 1px solid var(--studio-border);
+}
+
+.advanced[open] {
+  padding-bottom: 10px;
+}
+
+.advanced summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.advanced[open] summary .el-icon {
+  transform: rotate(180deg);
+}
+
+.apply {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.preset-tip {
+  margin: 10px 0 14px;
+}
+
+.preset-grid {
+  grid-template-columns: repeat(auto-fill, minmax(113px, 1fr));
+  gap: 12px;
+}
+
+.inspector .preset {
+  padding: 0;
+  overflow: hidden;
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-border);
+}
+
+.thumbnail {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.5;
+  background: linear-gradient(135deg, #c3ccd2, #858c94);
+}
+
+.thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.thumbnail i {
+  width: 60%;
+  height: 64%;
+  border-radius: 6px;
+}
+
+.preset span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px;
+}
+
+.preset .el-icon {
+  color: var(--studio-accent);
+}
 </style>

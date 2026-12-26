@@ -5,43 +5,61 @@
         <span class="brand-mark">W</span><span class="brand-name">WildAgent</span>
       </button>
       <div class="document-title" :title="scene.document?.name || '建筑工作台'">
-        <el-icon class="document-icon" aria-hidden="true"><Files /></el-icon>
+        <el-icon class="document-icon" aria-hidden="true">
+          <Files />
+        </el-icon>
         <span class="document-summary">
           <span class="document-name">{{ scene.document?.name || '建筑工作台' }}</span>
-          <span :class="['save-state', { dirty: scene.document?.dirty, saved: saveState === '已保存' }]" role="status">{{ saveState }}</span>
+          <span :class="['save-state', { dirty: scene.document?.dirty, saved: saveState === '已保存' }]" role="status">{{
+            saveState }}</span>
         </span>
       </div>
     </div>
     <nav class="file-toolbar" aria-label="文件操作">
       <div class="view-switch" role="group" aria-label="编辑视图">
-        <button type="button" aria-label="2D 平面图" :aria-pressed="editor.view === '2d'" @click="showView('2d')">2D</button>
-        <button type="button" aria-label="3D 模型" :aria-pressed="editor.view === '3d'" @click="showView('3d')">3D</button>
+        <button type="button" aria-label="2D 平面图" :aria-pressed="editor.view === '2d'"
+          @click="showView('2d')">2D</button>
+        <button type="button" aria-label="3D 模型" :aria-pressed="editor.view === '3d'"
+          @click="showView('3d')">3D</button>
       </div>
       <button v-if="auth.canEdit" aria-label="新建场景" title="新建场景" :disabled="busy" @click="newScene"><el-icon>
           <DocumentAdd />
         </el-icon><span>新建</span></button>
-      <button v-if="auth.canEdit" aria-label="打开 WILD" title="导入 WILD 并保存到服务器" :disabled="busy" @click="fileInput?.click()"><el-icon>
+      <button v-if="auth.canEdit" aria-label="打开 WILD" title="导入 WILD 并保存到服务器" :disabled="busy"
+        @click="fileInput?.click()"><el-icon>
           <FolderOpened />
         </el-icon><span>打开</span></button>
-      <button v-if="editor.view === '2d' && auth.canEdit" type="button" aria-label="导入平面图" title="导入 DXF 平面图" :disabled="busy || !scene.canModifyManually" @click="showPlanImport = true">
-        <el-icon><Upload /></el-icon><span>导入平面图</span>
+      <button v-if="editor.view === '2d' && auth.canEdit" type="button" aria-label="导入平面图" title="导入 DXF 平面图"
+        :disabled="busy || !scene.canModifyManually" @click="showPlanImport = true">
+        <el-icon>
+          <Upload />
+        </el-icon><span>导入平面图</span>
       </button>
-      <button v-if="auth.canEdit" class="save-button" aria-label="保存到服务器" title="保存到服务器 · Ctrl+S" :disabled="!scene.document || busy || scene.isLocked || scene.isLoading"
-        aria-keyshortcuts="Control+s Meta+s" :aria-busy="workspace.isSaving"
-        @click="workspace.saveScene()"><el-icon>
+      <button v-if="auth.canEdit" class="save-button" aria-label="保存到服务器" title="保存到服务器 · Ctrl+S"
+        :disabled="!scene.document || busy || scene.isLocked || scene.isLoading" aria-keyshortcuts="Control+s Meta+s"
+        :aria-busy="workspace.isSaving" @click="workspace.saveScene()"><el-icon>
           <Upload />
         </el-icon><span>{{ workspace.isSaving ? '保存中' : '保存' }}</span></button>
       <el-dropdown trigger="click" placement="bottom-start" @command="exportFormat">
-        <button type="button" aria-label="导出" aria-haspopup="menu" :aria-busy="render.exportingGlb" :title="editor.view === '2d' ? '导出平面图' : '导出蓝图或模型'">
-          <el-icon><Download /></el-icon><span aria-live="polite">{{ render.exportingGlb ? '导出中…' : '导出' }}</span>
-          <el-icon class="menu-chevron"><ArrowDown /></el-icon>
+        <button type="button" aria-label="导出" aria-haspopup="menu" :aria-busy="render.exportingGlb"
+          :title="editor.view === '2d' ? '导出平面图' : '导出蓝图或模型'">
+          <el-icon>
+            <Download />
+          </el-icon><span aria-live="polite">{{ render.exportingGlb ? '导出中…' : '导出' }}</span>
+          <el-icon class="menu-chevron">
+            <ArrowDown />
+          </el-icon>
         </button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item v-if="auth.isAdmin" command="wild" aria-label="导出 WILD" :icon="Document" :disabled="!scene.document || busy">导出 WILD 蓝图</el-dropdown-item>
-            <el-dropdown-item v-if="editor.view === '3d'" command="glb" aria-label="导出 GLB" :icon="Box" :disabled="!canExportGlb">导出 GLB 模型</el-dropdown-item>
-            <el-dropdown-item v-if="editor.view === '2d'" command="pdf" :icon="Document" :disabled="!canExportPlan">导出矢量 PDF 平面图</el-dropdown-item>
-            <el-dropdown-item v-if="editor.view === '2d'" command="dxf" :icon="Document" :disabled="!canExportPlan">导出 DXF 平面图</el-dropdown-item>
+            <el-dropdown-item v-if="auth.isAdmin" command="wild" aria-label="导出 WILD" :icon="Document"
+              :disabled="!scene.document || busy">导出 WILD 蓝图</el-dropdown-item>
+            <el-dropdown-item v-if="editor.view === '3d'" command="glb" aria-label="导出 GLB" :icon="Box"
+              :disabled="!canExportGlb">导出 GLB 模型</el-dropdown-item>
+            <el-dropdown-item v-if="editor.view === '2d'" command="pdf" :icon="Document" :disabled="!canExportPlan">导出矢量
+              PDF 平面图</el-dropdown-item>
+            <el-dropdown-item v-if="editor.view === '2d'" command="dxf" :icon="Document" :disabled="!canExportPlan">导出
+              DXF 平面图</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -50,9 +68,9 @@
         :disabled="!history.canUndo || busy || !scene.canModifyManually" @click="restore(false)"><el-icon>
           <RefreshLeft />
         </el-icon></button>
-      <button v-if="auth.canEdit" aria-label="重做" title="重做 · Ctrl+Shift+Z" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y"
-        :disabled="!history.canRedo || busy || !scene.canModifyManually"
-        @click="restore(true)"><el-icon>
+      <button v-if="auth.canEdit" aria-label="重做" title="重做 · Ctrl+Shift+Z"
+        aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y"
+        :disabled="!history.canRedo || busy || !scene.canModifyManually" @click="restore(true)"><el-icon>
           <RefreshRight />
         </el-icon></button>
     </nav>
@@ -65,9 +83,12 @@
       <div class="account-group">
         <OnlinePresence compact />
         <el-dropdown trigger="click" placement="bottom-end" @command="accountAction">
-          <button class="header-action account-button" type="button" :aria-label="accountName + ' · 账号菜单'" aria-haspopup="menu" :title="accountName">
+          <button class="header-action account-button" type="button" :aria-label="accountName + ' · 账号菜单'"
+            aria-haspopup="menu" :title="accountName">
             <span class="account-avatar" aria-hidden="true">{{ accountName.charAt(0).toUpperCase() }}</span>
-            <span class="account-name">{{ accountName }}</span><el-icon class="menu-chevron"><ArrowDown /></el-icon>
+            <span class="account-name">{{ accountName }}</span><el-icon class="menu-chevron">
+              <ArrowDown />
+            </el-icon>
           </button>
           <template #dropdown>
             <el-dropdown-menu>
@@ -208,11 +229,19 @@ async function logout() {
   padding: 0 16px;
   background: var(--studio-glass);
 }
-.workspace-heading, .brand, .header-actions {
+
+.workspace-heading,
+.brand,
+.header-actions {
   display: flex;
   align-items: center;
 }
-.workspace-heading { gap: 12px; min-width: 0; }
+
+.workspace-heading {
+  gap: 12px;
+  min-width: 0;
+}
+
 .brand {
   flex-shrink: 0;
   gap: 8px;
@@ -225,6 +254,7 @@ async function logout() {
   font-weight: 700;
   cursor: pointer;
 }
+
 .brand-mark {
   display: grid;
   place-items: center;
@@ -234,6 +264,7 @@ async function logout() {
   font: 900 28px/1 system-ui, sans-serif;
   letter-spacing: -3px;
 }
+
 .document-title {
   display: flex;
   align-items: center;
@@ -244,8 +275,19 @@ async function logout() {
   text-align: left;
   color: var(--studio-text);
 }
-.document-icon { flex: none; color: var(--studio-muted); font-size: 16px; }
-.document-summary { display: grid; gap: 2px; min-width: 0; }
+
+.document-icon {
+  flex: none;
+  color: var(--studio-muted);
+  font-size: 16px;
+}
+
+.document-summary {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 .document-name {
   overflow: hidden;
   white-space: nowrap;
@@ -253,6 +295,7 @@ async function logout() {
   font-size: 13px;
   font-weight: 600;
 }
+
 .save-state {
   display: flex;
   align-items: center;
@@ -261,6 +304,7 @@ async function logout() {
   font-size: 11px;
   white-space: nowrap;
 }
+
 .save-state::before {
   content: '';
   width: 5px;
@@ -268,8 +312,15 @@ async function logout() {
   border-radius: 50%;
   background: currentColor;
 }
-.save-state.dirty { color: var(--studio-orange); }
-.save-state.saved::before { color: var(--el-color-success); }
+
+.save-state.dirty {
+  color: var(--studio-orange);
+}
+
+.save-state.saved::before {
+  color: var(--el-color-success);
+}
+
 .file-toolbar {
   display: flex;
   align-items: center;
@@ -277,7 +328,9 @@ async function logout() {
   min-width: 0;
   padding: 0;
 }
-.file-toolbar button, .header-action {
+
+.file-toolbar button,
+.header-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -295,34 +348,111 @@ async function logout() {
   white-space: nowrap;
   cursor: pointer;
 }
-.file-toolbar button .el-icon, .header-action .el-icon { font-size: 16px; }
-.menu-chevron, .file-toolbar button .menu-chevron, .header-action .menu-chevron { flex: none; font-size: 10px; color: var(--studio-muted); }
-.file-toolbar button:hover:not(:disabled), .header-action:hover {
+
+.file-toolbar button .el-icon,
+.header-action .el-icon {
+  font-size: 16px;
+}
+
+.menu-chevron,
+.file-toolbar button .menu-chevron,
+.header-action .menu-chevron {
+  flex: none;
+  font-size: 10px;
+  color: var(--studio-muted);
+}
+
+.file-toolbar button:hover:not(:disabled),
+.header-action:hover {
   background: var(--studio-hover);
   color: var(--studio-text);
 }
-.file-toolbar button:focus-visible { outline-offset: -2px; }
-.file-toolbar button:disabled { opacity: .45; cursor: not-allowed; }
-.view-switch { display: flex; align-items: center; padding: 2px; border: 1px solid var(--studio-border); border-radius: 8px; }
-.view-switch button { min-width: 38px; min-height: 30px; font-weight: 650; }
-.view-switch button[aria-pressed='true'] { background: var(--studio-hover); color: var(--studio-accent); }
+
+.file-toolbar button:focus-visible {
+  outline-offset: -2px;
+}
+
+.file-toolbar button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.view-switch {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+}
+
+.view-switch button {
+  min-width: 38px;
+  min-height: 30px;
+  font-weight: 650;
+}
+
+.view-switch button[aria-pressed='true'] {
+  background: var(--studio-hover);
+  color: var(--studio-accent);
+}
+
 .file-toolbar .save-button {
   color: var(--studio-text);
   font-weight: 650;
 }
 
-.toolbar-divider { flex: none; width: 1px; height: 16px; margin: 0 2px; background: var(--studio-border); }
-.file-input { display: none; }
-.header-actions { justify-self: end; gap: 9px; }
-.account-group { display: flex; align-items: center; gap: 3px; padding-left: 8px; border-left: 1px solid var(--studio-border); }
-.header-action:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 1px; }
+.toolbar-divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--studio-border);
+}
+
+.file-input {
+  display: none;
+}
+
+.header-actions {
+  justify-self: end;
+  gap: 9px;
+}
+
+.account-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 8px;
+  border-left: 1px solid var(--studio-border);
+}
+
+.header-action:focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 1px;
+}
+
 .account-button {
   gap: 7px;
   padding-inline: 4px;
   color: var(--studio-text);
 }
-.account-name { max-width: 86px; overflow: hidden; text-overflow: ellipsis; }
-.account-avatar { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--studio-hover); color: var(--studio-accent); font-weight: 650; }
+
+.account-name {
+  max-width: 86px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--studio-hover);
+  color: var(--studio-accent);
+  font-weight: 650;
+}
 
 @media (max-width: 800px) {
   .editor-header {
@@ -331,26 +461,96 @@ async function logout() {
     row-gap: 4px;
     padding: 7px 10px;
   }
-  .file-toolbar { grid-row: 2; grid-column: 1 / -1; }
-  .header-actions { grid-column: 2; grid-row: 1; }
+
+  .file-toolbar {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .header-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
+
 @media (max-width: 600px) {
-  .editor-header { column-gap: 6px; padding-inline: 8px; }
-  .workspace-heading { gap: 6px; }
-  .document-title { padding-inline: 5px; gap: 4px; }
-  .document-icon { display: none; }
-  .document-name { font-size: 12px; }
-  .save-state { display: block; overflow: hidden; text-overflow: ellipsis; }
-  .save-state::before { display: none; }
-  .header-actions { gap: 3px; }
-  .header-action { padding-inline: 6px; }
-  .file-toolbar { gap: 2px; padding: 2px; }
-  .toolbar-divider { margin-inline: 1px; }
-  .file-toolbar button { min-width: 34px; min-height: 40px; padding-inline: 7px; }
-  .file-toolbar > button > span, .file-toolbar .el-dropdown button > span { display: none; }
-  .view-switch button { min-width: 32px; min-height: 32px; padding-inline: 5px; }
-  .file-toolbar button .menu-chevron { display: none; }
-  .brand-name, .account-name { display: none; }
-  .account-group { padding-left: 4px; }
+  .editor-header {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .workspace-heading {
+    gap: 6px;
+  }
+
+  .document-title {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+
+  .document-icon {
+    display: none;
+  }
+
+  .document-name {
+    font-size: 12px;
+  }
+
+  .save-state {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .save-state::before {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 3px;
+  }
+
+  .header-action {
+    padding-inline: 6px;
+  }
+
+  .file-toolbar {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .toolbar-divider {
+    margin-inline: 1px;
+  }
+
+  .file-toolbar button {
+    min-width: 34px;
+    min-height: 40px;
+    padding-inline: 7px;
+  }
+
+  .file-toolbar>button>span,
+  .file-toolbar .el-dropdown button>span {
+    display: none;
+  }
+
+  .view-switch button {
+    min-width: 32px;
+    min-height: 32px;
+    padding-inline: 5px;
+  }
+
+  .file-toolbar button .menu-chevron {
+    display: none;
+  }
+
+  .brand-name,
+  .account-name {
+    display: none;
+  }
+
+  .account-group {
+    padding-left: 4px;
+  }
 }
 </style>

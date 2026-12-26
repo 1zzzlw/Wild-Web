@@ -2,142 +2,104 @@
   <div class="ai-chat-panel">
     <div class="content-toolbar">
       <div class="content-filters" role="group" aria-label="对话内容筛选">
-        <button
-          v-for="filter in contentFilters"
-          :key="filter.value"
-          type="button"
+        <button v-for="filter in contentFilters" :key="filter.value" type="button"
           :class="['content-filter', { active: contentFilter === filter.value }]"
-          :aria-pressed="contentFilter === filter.value"
-          @click="contentFilter = filter.value"
-        >{{ filter.label }}</button>
+          :aria-pressed="contentFilter === filter.value" @click="contentFilter = filter.value">{{ filter.label
+          }}</button>
       </div>
       <div class="content-locators">
-        <select
-          v-if="importantTurn?.steps.length"
-          v-model="selectedStepNode"
-          class="step-selector"
-          aria-label="跳转到执行节点"
-          @change="jumpToSelectedStep"
-        >
+        <select v-if="importantTurn?.steps.length" v-model="selectedStepNode" class="step-selector" aria-label="跳转到执行节点"
+          @change="jumpToSelectedStep">
           <option value="">跳转节点…</option>
           <option v-for="step in importantTurn.steps" :key="step.node" :value="step.node">
             {{ step.status === 'error' ? '! ' : step.status === 'running' ? '→ ' : '' }}{{ step.label }}
           </option>
         </select>
-        <button
-          v-if="importantTurn"
-          type="button"
-          class="locate-turn-button"
-          :title="`定位到${importantTurnLabel}`"
-          @click="jumpToImportantTurn"
-        >定位：{{ importantTurnLabel }}</button>
+        <button v-if="importantTurn" type="button" class="locate-turn-button" :title="`定位到${importantTurnLabel}`"
+          @click="jumpToImportantTurn">定位：{{ importantTurnLabel }}</button>
       </div>
     </div>
 
     <div class="messages-container" ref="messagesRef">
       <div class="messages-timeline" ref="timelineRef">
-      <!-- 所有模式共用同一条时间线；执行过程绑定到发起它的用户消息。 -->
-      <template v-for="message in agentStore.session.messages" :key="message.id">
-        <div v-if="shouldShowMessage()" :class="['message', message.role]">
-          <div class="message-header">
-            <span class="message-role">{{ getRoleLabel(message.role) }}</span>
-            <span class="message-time">{{ formatTime(message.timestamp) }}</span>
-          </div>
-          <div class="message-content" v-html="renderMarkdown(message)"></div>
-          <div
-            v-if="message.role === 'agent' && (message.cited_chunk_ids?.length || message.evidence_status === 'insufficient')"
-            class="rag-evidence"
-          >
-            <span class="rag-evidence-title">
-              {{ message.evidence_status === 'insufficient' ? '知识库证据不足' : '知识库引用' }}
-            </span>
-            <code
-              v-for="chunkId in message.cited_chunk_ids || []"
-              :key="chunkId"
-              class="rag-chunk-id"
-              :title="chunkId"
-            >{{ chunkId }}</code>
-          </div>
-          <div v-if="agentEnabled && message.role === 'agent' && message.request_id && !message.patch" class="rag-feedback">
-            <span>这个回答有帮助吗？</span>
-            <button
-              type="button"
-              class="feedback-button"
-              :class="{ active: message.feedback_rating === 'up' }"
-              :disabled="message.feedback_pending || Boolean(message.feedback_rating)"
-              title="有帮助"
-              @click="handleRagFeedback(message, 'up')"
-            >👍</button>
-            <button
-              type="button"
-              class="feedback-button"
-              :class="{ active: message.feedback_rating === 'down' }"
-              :disabled="message.feedback_pending || Boolean(message.feedback_rating)"
-              title="没有帮助"
-              @click="handleRagFeedback(message, 'down')"
-            >👎</button>
-            <span v-if="message.feedback_pending" class="feedback-status">提交中…</span>
-            <span v-else-if="message.feedback_error" class="feedback-error">{{ message.feedback_error }}</span>
-          </div>
-          <div v-if="message.patch" class="message-patch">
-            <div class="patch-summary">{{ message.patch.summary }}</div>
-            <div v-if="getMaterialTunings(message).length" class="material-tuning-list">
-              <div v-for="tuning in getMaterialTunings(message)" :key="`${tuning.id}:${tuning.newName}`" class="material-tuning-item">
-                <div class="material-tuning-title">
-                  {{ tuning.id }} · {{ tuning.field }} · {{ tuning.sourceName || '当前材质' }} → {{ tuning.newName }}
+        <!-- 所有模式共用同一条时间线；执行过程绑定到发起它的用户消息。 -->
+        <template v-for="message in agentStore.session.messages" :key="message.id">
+          <div v-if="shouldShowMessage()" :class="['message', message.role]">
+            <div class="message-header">
+              <span class="message-role">{{ getRoleLabel(message.role) }}</span>
+              <span class="message-time">{{ formatTime(message.timestamp) }}</span>
+            </div>
+            <div class="message-content" v-html="renderMarkdown(message)"></div>
+            <div
+              v-if="message.role === 'agent' && (message.cited_chunk_ids?.length || message.evidence_status === 'insufficient')"
+              class="rag-evidence">
+              <span class="rag-evidence-title">
+                {{ message.evidence_status === 'insufficient' ? '知识库证据不足' : '知识库引用' }}
+              </span>
+              <code v-for="chunkId in message.cited_chunk_ids || []" :key="chunkId" class="rag-chunk-id"
+                :title="chunkId">{{ chunkId }}</code>
+            </div>
+            <div v-if="agentEnabled && message.role === 'agent' && message.request_id && !message.patch"
+              class="rag-feedback">
+              <span>这个回答有帮助吗？</span>
+              <button type="button" class="feedback-button" :class="{ active: message.feedback_rating === 'up' }"
+                :disabled="message.feedback_pending || Boolean(message.feedback_rating)" title="有帮助"
+                @click="handleRagFeedback(message, 'up')">👍</button>
+              <button type="button" class="feedback-button" :class="{ active: message.feedback_rating === 'down' }"
+                :disabled="message.feedback_pending || Boolean(message.feedback_rating)" title="没有帮助"
+                @click="handleRagFeedback(message, 'down')">👎</button>
+              <span v-if="message.feedback_pending" class="feedback-status">提交中…</span>
+              <span v-else-if="message.feedback_error" class="feedback-error">{{ message.feedback_error }}</span>
+            </div>
+            <div v-if="message.patch" class="message-patch">
+              <div class="patch-summary">{{ message.patch.summary }}</div>
+              <div v-if="getMaterialTunings(message).length" class="material-tuning-list">
+                <div v-for="tuning in getMaterialTunings(message)" :key="`${tuning.id}:${tuning.newName}`"
+                  class="material-tuning-item">
+                  <div class="material-tuning-title">
+                    {{ tuning.id }} · {{ tuning.field }} · {{ tuning.sourceName || '当前材质' }} → {{ tuning.newName }}
+                  </div>
+                  <div class="material-tuning-values">{{ tuning.values }}</div>
+                  <div v-if="tuning.rationale" class="material-tuning-reason">{{ tuning.rationale }}</div>
                 </div>
-                <div class="material-tuning-values">{{ tuning.values }}</div>
-                <div v-if="tuning.rationale" class="material-tuning-reason">{{ tuning.rationale }}</div>
+              </div>
+              <div class="patch-actions">
+                <el-button class="patch-btn" size="small" :disabled="getPatchStatus(message) !== 'pending'"
+                  :loading="getPatchStatus(message) === 'applying'" @click="handleApplyPatch(message)">
+                  {{ getPatchActionLabel(message) }}
+                </el-button>
+                <el-button v-if="message.patch.requires_confirmation && getPatchStatus(message) === 'pending'"
+                  class="patch-btn reject-btn" size="small" @click="handleRejectPatch(message)">
+                  拒绝
+                </el-button>
               </div>
             </div>
-            <div class="patch-actions">
-              <el-button
-                class="patch-btn"
-                size="small"
-                :disabled="getPatchStatus(message) !== 'pending'"
-                :loading="getPatchStatus(message) === 'applying'"
-                @click="handleApplyPatch(message)"
-              >
-                {{ getPatchActionLabel(message) }}
-              </el-button>
-              <el-button
-                v-if="message.patch.requires_confirmation && getPatchStatus(message) === 'pending'"
-                class="patch-btn reject-btn"
-                size="small"
-                @click="handleRejectPatch(message)"
-              >
-                拒绝
-              </el-button>
-              </div>
-            </div>
+          </div>
+          <AgentExecutionPanel
+            v-if="message.role === 'user' && agentStore.getTurnForMessage(message)?.user_message_id === message.id"
+            v-show="shouldShowExecution(agentStore.getTurnForMessage(message)!)"
+            :id="turnDomId(agentStore.getTurnForMessage(message)!)" :turn="agentStore.getTurnForMessage(message)!" />
+        </template>
+
+        <div v-if="visibleContentCount === 0" class="content-empty">
+          {{ agentStore.currentSessionId ? '当前筛选条件下没有内容' : '描述你想设计的建筑，发送消息后将自动创建会话。' }}
         </div>
-        <AgentExecutionPanel
-          v-if="message.role === 'user' && agentStore.getTurnForMessage(message)?.user_message_id === message.id"
-          v-show="shouldShowExecution(agentStore.getTurnForMessage(message)!)"
-          :id="turnDomId(agentStore.getTurnForMessage(message)!)"
-          :turn="agentStore.getTurnForMessage(message)!"
-        />
-      </template>
 
-      <div v-if="visibleContentCount === 0" class="content-empty">
-        {{ agentStore.currentSessionId ? '当前筛选条件下没有内容' : '描述你想设计的建筑，发送消息后将自动创建会话。' }}
-      </div>
+        <!-- 兼容没有 request_id 的旧后端事件。 -->
+        <div v-if="agentStore.isProcessing && !hasRunningTurn" class="processing">
+          <el-icon class="processing-icon is-loading">
+            <Loading />
+          </el-icon>
+          <span>{{ agentStore.currentStep || '处理中...' }}</span>
+        </div>
 
-      <!-- 兼容没有 request_id 的旧后端事件。 -->
-      <div v-if="agentStore.isProcessing && !hasRunningTurn" class="processing">
-        <el-icon class="processing-icon is-loading">
-          <Loading />
-        </el-icon>
-        <span>{{ agentStore.currentStep || '处理中...' }}</span>
-      </div>
-
-      <!-- Blueprint 加载成功 -->
-      <div v-if="agentStore.blueprintLoaded" class="success-indicator">
-        <el-icon class="success-icon">
-          <CircleCheckFilled />
-        </el-icon>
-        <span>Blueprint 已加载到场景</span>
-      </div>
+        <!-- Blueprint 加载成功 -->
+        <div v-if="agentStore.blueprintLoaded" class="success-indicator">
+          <el-icon class="success-icon">
+            <CircleCheckFilled />
+          </el-icon>
+          <span>Blueprint 已加载到场景</span>
+        </div>
       </div>
     </div>
 
@@ -153,12 +115,11 @@
       <span class="connection-text">{{ connectionStatusText }}</span>
       <div class="detail-level-control">
         <span>粒度</span>
-        <el-select :key="agentStore.detailLevel" :model-value="agentStore.detailLevel" size="small"
-          aria-label="建筑设计粒度" popper-class="agent-detail-level-dropdown"
-          :offset="6"
-          :disabled="agentStore.isProcessing" @change="handleDetailLevelChange">
-          <el-option v-for="level in BUILDING_DETAIL_LEVELS" :key="level.value"
-            :value="level.value" :label="level.label" />
+        <el-select :key="agentStore.detailLevel" :model-value="agentStore.detailLevel" size="small" aria-label="建筑设计粒度"
+          popper-class="agent-detail-level-dropdown" :offset="6" :disabled="agentStore.isProcessing"
+          @change="handleDetailLevelChange">
+          <el-option v-for="level in BUILDING_DETAIL_LEVELS" :key="level.value" :value="level.value"
+            :label="level.label" />
         </el-select>
       </div>
       <div class="thinking-toggle" title="默认关闭；只控制建筑图纸和物件方案设计，规划、构件实现与修复均关闭思考">
@@ -169,12 +130,11 @@
       <div class="shader-toggle"
         :title="agentStore.proceduralMaterialsEnabled ? '已允许 AI 自动生成程序化纹理 Shader' : '默认关闭；开启后 AI 才能自动生成程序化纹理 Shader'">
         <span>Shader</span>
-        <el-switch :model-value="agentStore.proceduralMaterialsEnabled" size="small"
-          :disabled="agentStore.isProcessing" @change="handleProceduralMaterialsChange" />
+        <el-switch :model-value="agentStore.proceduralMaterialsEnabled" size="small" :disabled="agentStore.isProcessing"
+          @change="handleProceduralMaterialsChange" />
       </div>
-      <el-button v-if="agentEnabled && auth.canEdit && agentStore.connectionStatus === 'disconnected'"
-        text size="small" class="reconnect-btn"
-        @click="handleReconnect">
+      <el-button v-if="agentEnabled && auth.canEdit && agentStore.connectionStatus === 'disconnected'" text size="small"
+        class="reconnect-btn" @click="handleReconnect">
         重新连接
       </el-button>
     </div>
@@ -182,10 +142,8 @@
     <!-- 输入框 -->
     <div class="input-container">
       <el-input v-model="inputText" type="textarea" :placeholder="inputPlaceholder" :rows="3" resize="none"
-        :disabled="!agentEnabled"
-        @keydown.enter.ctrl="handleSend" />
-      <el-button class="send-btn" :class="{ 'stop-btn': activeTurn }"
-        @click="activeTurn ? handleStop() : handleSend()"
+        :disabled="!agentEnabled" @keydown.enter.ctrl="handleSend" />
+      <el-button class="send-btn" :class="{ 'stop-btn': activeTurn }" @click="activeTurn ? handleStop() : handleSend()"
         :disabled="activeTurn ? !canStop : !canSend" :title="sendButtonTitle">
         <el-icon v-if="activeTurn?.stop_requested" class="is-loading">
           <Loading />
@@ -1122,9 +1080,20 @@ async function handleRagFeedback(message: ChatMessage, rating: 'up' | 'down') {
   font-size: 11px;
 }
 
-.material-tuning-title { color: var(--text-primary); }
-.material-tuning-values { margin-top: 3px; color: var(--text-secondary); line-height: 1.5; }
-.material-tuning-reason { margin-top: 3px; color: var(--text-muted); }
+.material-tuning-title {
+  color: var(--text-primary);
+}
+
+.material-tuning-values {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.material-tuning-reason {
+  margin-top: 3px;
+  color: var(--text-muted);
+}
 
 .patch-btn {
   padding: 4px 12px;
@@ -1348,7 +1317,9 @@ async function handleRagFeedback(message: ChatMessage, rating: 'up' | 'down') {
   letter-spacing: 0.02em;
 }
 
-.detail-level-control :deep(.el-select) { width: 72px; }
+.detail-level-control :deep(.el-select) {
+  width: 72px;
+}
 
 .detail-level-control :deep(.el-select__wrapper) {
   background: var(--bg-secondary);
@@ -1357,8 +1328,14 @@ async function handleRagFeedback(message: ChatMessage, rating: 'up' | 'down') {
   font-size: 11px;
 }
 
-.detail-level-control :deep(.el-select__selected-item) { color: var(--text-primary); }
-.detail-level-control :deep(.el-select__caret) { color: var(--text-muted); }
+.detail-level-control :deep(.el-select__selected-item) {
+  color: var(--text-primary);
+}
+
+.detail-level-control :deep(.el-select__caret) {
+  color: var(--text-muted);
+}
+
 .detail-level-control :deep(.el-select__wrapper.is-focused) {
   box-shadow: 0 0 0 1px var(--accent) inset;
 }
@@ -1518,5 +1495,4 @@ async function handleRagFeedback(message: ChatMessage, rating: 'up' | 'down') {
 .jump-latest:hover {
   border-color: var(--accent);
 }
-
 </style>

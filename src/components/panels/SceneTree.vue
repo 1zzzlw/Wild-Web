@@ -7,7 +7,8 @@
       <div v-if="rows.length" class="group-title">按几何宿主显示依附关系</div>
       <div v-for="row in rows" :key="row.item.id" :data-source-id="row.item.id"
         :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
-        :class="['tree-item', { selected: selectionStore.isSelected(row.item.id) }]" @click="handleSelect(row.item.id, $event)">
+        :class="['tree-item', { selected: selectionStore.isSelected(row.item.id) }]"
+        @click="handleSelect(row.item.id, $event)">
         <button v-if="row.hasChildren" class="tree-expand" :aria-expanded="!collapsed.has(row.item.id)"
           :aria-label="`${collapsed.has(row.item.id) ? '展开' : '收起'} ${row.item.id} 的依附构件`"
           @click.stop="toggleCollapsed(row.item.id)">{{ collapsed.has(row.item.id) ? '▸' : '▾' }}</button>
@@ -43,7 +44,7 @@ const rows = computed(() => {
     .filter(group => group.kind === 'item' && group.elements.length > 0)
   const groupedIds = new Set(itemGroups.flatMap(group => group.elements))
   const items = new Map([...index.items]
-    .filter((entry): entry is [string, {id: string; type: string; label?: string}] => (
+    .filter((entry): entry is [string, { id: string; type: string; label?: string }] => (
       !!entry[1].type && !groupedIds.has(entry[0])
     )))
   for (const group of itemGroups) {
@@ -58,7 +59,7 @@ const rows = computed(() => {
     if (!children.has(host.targetId)) children.set(host.targetId, [])
     children.get(host.targetId)!.push(id)
   }
-  const result: Array<{ item: {id: string; type: string; label?: string}; depth: number; hasChildren: boolean }> = []
+  const result: Array<{ item: { id: string; type: string; label?: string }; depth: number; hasChildren: boolean }> = []
   const visited = new Set<string>()
   const visit = (id: string, depth: number, hidden = false) => {
     if (visited.has(id)) return
@@ -155,8 +156,20 @@ function handleSelect(id: string, event: MouseEvent) {
 .tree-item.selected {
   background: var(--studio-hover);
 }
-.tree-expand, .tree-spacer { width: 16px; flex: 0 0 16px; }
-.tree-expand { border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; }
+
+.tree-expand,
+.tree-spacer {
+  width: 16px;
+  flex: 0 0 16px;
+}
+
+.tree-expand {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
 
 .group-title {
   padding: 8px 8px 4px;

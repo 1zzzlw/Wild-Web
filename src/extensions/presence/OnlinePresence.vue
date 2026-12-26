@@ -1,18 +1,9 @@
 <template>
-  <el-popover
-    placement="bottom-end"
-    :width="320"
-    trigger="click"
-    :disabled="!canShowPeople"
-  >
+  <el-popover placement="bottom-end" :width="320" trigger="click" :disabled="!canShowPeople">
     <template #reference>
-      <button
-        type="button"
-        class="presence-tag"
-        :aria-disabled="!canShowPeople"
+      <button type="button" class="presence-tag" :aria-disabled="!canShowPeople"
         :aria-label="canShowPeople ? presenceText + '，查看在线用户' : '在线状态：' + presenceText"
-        :title="canShowPeople ? '查看当前在线用户' : '在线状态：' + presenceText"
-      >
+        :title="canShowPeople ? '查看当前在线用户' : '在线状态：' + presenceText">
         <span class="presence-dot" :class="{ online: canShowPeople }" aria-hidden="true"></span>
         <span v-if="!compact || canShowPeople">{{ compact ? presenceStore.onlineCount : presenceText }}</span>
       </button>
@@ -123,7 +114,9 @@ async function changeVisitorName() {
   cursor: pointer;
 }
 
-.presence-tag[aria-disabled="false"]:hover { background: var(--studio-hover); }
+.presence-tag[aria-disabled="false"]:hover {
+  background: var(--studio-hover);
+}
 
 .presence-dot {
   width: 6px;

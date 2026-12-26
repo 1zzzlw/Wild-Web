@@ -4,7 +4,8 @@
       <span>校验结果</span>
     </div>
     <div class="panel-body">
-      <div v-if="issues.length === 0 && reconstructionIssues.length === 0 && textureFailures.length === 0" class="success-state">
+      <div v-if="issues.length === 0 && reconstructionIssues.length === 0 && textureFailures.length === 0"
+        class="success-state">
         ✓ 场景校验通过
       </div>
       <div v-else class="issues-list">
@@ -17,7 +18,8 @@
               <span v-if="issue.path">路径: {{ issue.path }}</span>
               <span v-if="issue.code">{{ issue.code }}</span>
               <span v-if="issue.expected !== undefined && issue.actual !== undefined && issue.deviation !== undefined">
-                目标 {{ issue.expected.toFixed(3) }} m · 实际 {{ issue.actual.toFixed(3) }} m · 偏差 {{ issue.deviation.toFixed(3) }} m
+                目标 {{ issue.expected.toFixed(3) }} m · 实际 {{ issue.actual.toFixed(3) }} m · 偏差 {{
+                  issue.deviation.toFixed(3) }} m
               </span>
             </div>
           </div>
@@ -26,11 +28,8 @@
           <div class="diagnostic-title">
             wild-core 重建诊断 · {{ reconstructionIssues.length }} 项
           </div>
-          <div
-            v-for="issue in reconstructionIssues"
-            :key="`${issue.code}:${issue.elementId}`"
-            :class="['issue-item', issue.level]"
-          >
+          <div v-for="issue in reconstructionIssues" :key="`${issue.code}:${issue.elementId}`"
+            :class="['issue-item', issue.level]">
             <span class="issue-icon">{{ issue.level === 'error' ? '✕' : '⚠' }}</span>
             <div class="issue-content">
               <div class="issue-message">{{ issue.message }}</div>
@@ -65,11 +64,8 @@
           · {{ sceneStore.reconstructed?.reconstructionReport.errorCount ?? 0 }} 错误
           · {{ sceneStore.reconstructed?.reconstructionReport.warningCount ?? 0 }} 警告
         </summary>
-        <div
-          v-for="observation in reconstructionObservations"
-          :key="observation.sourceId"
-          :class="['observation-item', observation.status]"
-        >
+        <div v-for="observation in reconstructionObservations" :key="observation.sourceId"
+          :class="['observation-item', observation.status]">
           <div class="observation-title">
             <span>{{ observation.sourceId }}</span>
             <span>{{ observation.sourceType }}</span>
@@ -179,7 +175,7 @@ function formatBounds(bounds: { min: [number, number, number]; max: [number, num
   font-size: 11px;
 }
 
-.reconstruction-report > summary {
+.reconstruction-report>summary {
   cursor: pointer;
 }
 
@@ -191,8 +187,13 @@ function formatBounds(bounds: { min: [number, number, number]; max: [number, num
   border-radius: 3px;
 }
 
-.observation-item.warning { border-left-color: var(--studio-accent-border); }
-.observation-item.error { border-left-color: var(--studio-orange); }
+.observation-item.warning {
+  border-left-color: var(--studio-accent-border);
+}
+
+.observation-item.error {
+  border-left-color: var(--studio-orange);
+}
 
 .observation-title {
   display: flex;

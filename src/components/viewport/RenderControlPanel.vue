@@ -11,7 +11,8 @@
     <section v-else class="rc-panel" role="region" aria-label="渲染控制面板">
       <header class="rc-header">
         <span class="rc-title">渲染面板</span>
-        <button v-if="!embedded" type="button" class="rc-collapse" title="收起面板" aria-label="收起渲染面板" @click="store.collapsed = true">
+        <button v-if="!embedded" type="button" class="rc-collapse" title="收起面板" aria-label="收起渲染面板"
+          @click="store.collapsed = true">
           <span aria-hidden="true">−</span>
         </button>
       </header>
@@ -20,20 +21,36 @@
       <div class="rc-section">
         <div class="rc-section-title">
           渲染信息
-          <span>{{ store.presets.quality === 'high' ? '精细 · GTAO' : store.presets.quality === 'medium' ? '均衡 · SSAO' : '流畅' }}</span>
+          <span>{{ store.presets.quality === 'high' ? '精细 · GTAO' : store.presets.quality === 'medium' ? '均衡 · SSAO' :
+            '流畅' }}</span>
         </div>
         <dl class="rc-metrics">
-          <div title="最近连续绘制时的平滑帧率"><dt>帧率 FPS</dt><dd :class="fpsTier">{{ store.stats.fps || '—' }}</dd></div>
-          <div><dt>绘制调用</dt><dd>{{ store.stats.drawCalls }}</dd></div>
-          <div><dt>CPU 提交</dt><dd>{{ store.stats.renderSubmitMs.toFixed(1) }} <small>ms</small></dd></div>
+          <div title="最近连续绘制时的平滑帧率">
+            <dt>帧率 FPS</dt>
+            <dd :class="fpsTier">{{ store.stats.fps || '—' }}</dd>
+          </div>
+          <div>
+            <dt>绘制调用</dt>
+            <dd>{{ store.stats.drawCalls }}</dd>
+          </div>
+          <div>
+            <dt>CPU 提交</dt>
+            <dd>{{ store.stats.renderSubmitMs.toFixed(1) }} <small>ms</small></dd>
+          </div>
         </dl>
         <dl class="rc-stats">
-          <dt>每帧三角面</dt><dd>{{ formatCount(store.stats.triangles) }}</dd>
-          <dt>几何体 / 纹理</dt><dd>{{ store.stats.geometries }} / {{ store.stats.textures }}</dd>
-          <dt>局部照明 / 投影</dt><dd>{{ store.stats.activeLights }} / {{ store.stats.shadowLights }}</dd>
-          <dt>视口 / 像素比</dt><dd>{{ resolutionLabel }}</dd>
-          <dt>场景占地</dt><dd aria-label="场景占地尺寸">{{ footprintLabel }}</dd>
-          <dt>地面网格</dt><dd aria-label="地面网格尺寸">{{ gridLabel }}</dd>
+          <dt>每帧三角面</dt>
+          <dd>{{ formatCount(store.stats.triangles) }}</dd>
+          <dt>几何体 / 纹理</dt>
+          <dd>{{ store.stats.geometries }} / {{ store.stats.textures }}</dd>
+          <dt>局部照明 / 投影</dt>
+          <dd>{{ store.stats.activeLights }} / {{ store.stats.shadowLights }}</dd>
+          <dt>视口 / 像素比</dt>
+          <dd>{{ resolutionLabel }}</dd>
+          <dt>场景占地</dt>
+          <dd aria-label="场景占地尺寸">{{ footprintLabel }}</dd>
+          <dt>地面网格</dt>
+          <dd aria-label="地面网格尺寸">{{ gridLabel }}</dd>
         </dl>
       </div>
 
@@ -75,7 +92,8 @@
       <div class="rc-section">
         <div v-if="!embedded" class="rc-section-title">操作</div>
         <div class="rc-actions">
-          <button type="button" class="rc-button rc-replay" :disabled="!store.entranceEnabled" @click="store.requestReplayEntrance()">
+          <button type="button" class="rc-button rc-replay" :disabled="!store.entranceEnabled"
+            @click="store.requestReplayEntrance()">
             <span aria-hidden="true">↻</span> 重新播放组装
           </button>
           <button v-if="!embedded" type="button" class="rc-button" @click="store.requestResetView()">
@@ -141,8 +159,22 @@ function formatCount(value: number): string {
 </script>
 
 <style scoped>
-.render-control-root.embedded { position: static; width: 100%; margin-top: 16px; align-items: stretch; }
-.embedded .rc-panel { width: 100%; padding: 0 6px; background: transparent; box-shadow: none; border: 0; backdrop-filter: none; }
+.render-control-root.embedded {
+  position: static;
+  width: 100%;
+  margin-top: 16px;
+  align-items: stretch;
+}
+
+.embedded .rc-panel {
+  width: 100%;
+  padding: 0 6px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  backdrop-filter: none;
+}
+
 .render-control-root {
   position: absolute;
   top: 56px;
@@ -262,7 +294,10 @@ function formatCount(value: number): string {
   letter-spacing: 0.08em;
 }
 
-.rc-section-title span { color: var(--studio-accent); letter-spacing: normal; }
+.rc-section-title span {
+  color: var(--studio-accent);
+  letter-spacing: normal;
+}
 
 /* ── 渲染信息 ── */
 .rc-metrics {
@@ -275,12 +310,32 @@ function formatCount(value: number): string {
   text-align: center;
 }
 
-.rc-metrics div + div { border-left: 1px solid var(--studio-border); }
-.rc-metrics dd { margin: 2px 0 0; font-weight: 600; font-size: 15px; }
-.rc-metrics small { font-weight: 400; font-size: 12px; }
-.rc-metrics .good { color: var(--studio-success); }
-.rc-metrics .ok { color: var(--studio-orange); }
-.rc-metrics .bad { color: var(--studio-danger); }
+.rc-metrics div+div {
+  border-left: 1px solid var(--studio-border);
+}
+
+.rc-metrics dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.rc-metrics small {
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.rc-metrics .good {
+  color: var(--studio-success);
+}
+
+.rc-metrics .ok {
+  color: var(--studio-orange);
+}
+
+.rc-metrics .bad {
+  color: var(--studio-danger);
+}
 
 .rc-stats {
   display: grid;
@@ -288,9 +343,19 @@ function formatCount(value: number): string {
   gap: 5px 8px;
 }
 
-.rc-stats dd { text-align: right; margin: 0; }
-dt { color: var(--studio-muted); }
-dd { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rc-stats dd {
+  text-align: right;
+  margin: 0;
+}
+
+dt {
+  color: var(--studio-muted);
+}
+
+dd {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 
 /* ── 开关 ── */
 .rc-toggle {
@@ -312,6 +377,7 @@ dd { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     background: var(--studio-muted);
     cursor: pointer;
   }
+
   .rc-panel :deep(input[type="checkbox"]::before) {
     content: '';
     display: block;
@@ -321,8 +387,14 @@ dd { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     background: var(--studio-surface);
     transition: transform .15s ease;
   }
-  .rc-panel :deep(input[type="checkbox"]:checked) { background: var(--studio-success); }
-  .rc-panel :deep(input[type="checkbox"]:checked::before) { transform: translateX(14px); }
+
+  .rc-panel :deep(input[type="checkbox"]:checked) {
+    background: var(--studio-success);
+  }
+
+  .rc-panel :deep(input[type="checkbox"]:checked::before) {
+    transform: translateX(14px);
+  }
 }
 
 /* ── 速度滑杆 ── */
@@ -356,8 +428,14 @@ dd { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   gap: 8px;
 }
 
-.rc-button.rc-replay { flex-basis: 100%; }
-.rc-button:disabled { opacity: 0.45; cursor: default; }
+.rc-button.rc-replay {
+  flex-basis: 100%;
+}
+
+.rc-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 
 .rc-button {
   flex: 1;
@@ -375,8 +453,16 @@ dd { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   transition: background 0.15s ease;
 }
 
-.rc-button:hover:enabled { border-color: var(--studio-accent); }
+.rc-button:hover:enabled {
+  border-color: var(--studio-accent);
+}
+
 @media (pointer: coarse) {
-  .rc-toggle, .rc-slider-row, .rc-button { min-height: 44px; }
+
+  .rc-toggle,
+  .rc-slider-row,
+  .rc-button {
+    min-height: 44px;
+  }
 }
 </style>

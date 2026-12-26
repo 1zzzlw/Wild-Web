@@ -173,8 +173,10 @@ export const useSceneStore = defineStore('scene', () => {
         return []
       })
       const accountId = useAuthStore().user?.id
-      editPreview.value = { blueprint: newBlueprint,
-        motion: motion ?? (ids.length && patch.source === 'user' ? { kind: 'place', ids } : undefined), startedAt: performance.now() }
+      editPreview.value = {
+        blueprint: newBlueprint,
+        motion: motion ?? (ids.length && patch.source === 'user' ? { kind: 'place', ids } : undefined), startedAt: performance.now()
+      }
       const entity = metadataOnly && reconstructed.value ? reconstructed.value : await prepareEdit(newBlueprint)
       if (!entity || document.value !== targetDocument || useAuthStore().user?.id !== accountId) return false
       if (!metadataOnly && (hasSceneDesign(newBlueprint) || hasSceneDesign(before))) {

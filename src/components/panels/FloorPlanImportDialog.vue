@@ -6,18 +6,23 @@
       <label class="field">图纸单位
         <select v-model="unit" :disabled="committing">
           <option value="">按文件设置</option>
-          <option value="mm">毫米</option><option value="cm">厘米</option><option value="m">米</option>
-          <option value="in">英寸</option><option value="ft">英尺</option>
+          <option value="mm">毫米</option>
+          <option value="cm">厘米</option>
+          <option value="m">米</option>
+          <option value="in">英寸</option>
+          <option value="ft">英尺</option>
         </select>
       </label>
       <p v-if="problem || recognition?.error" class="import-error" role="alert">{{ problem || recognition?.error }}</p>
       <template v-if="drawing">
-        <p role="status">{{ drawing.paths.length }} 条轮廓，{{ drawing.layers.length }} 个图层<span v-if="drawing.unsupported">，{{ drawing.unsupported }} 个图元略过</span></p>
+        <p role="status">{{ drawing.paths.length }} 条轮廓，{{ drawing.layers.length }} 个图层<span
+            v-if="drawing.unsupported">，{{ drawing.unsupported }} 个图元略过</span></p>
         <p v-if="!drawing.unit" class="import-error" role="status">文件未声明单位，请选择实际图纸单位。</p>
         <details v-if="drawing.layers.length > 1">
           <summary>选择图层（{{ layers.length }} / {{ drawing.layers.length }}）</summary>
           <div class="layers" aria-label="导入图层">
-            <label v-for="layer in drawing.layers" :key="layer"><input v-model="layers" type="checkbox" :value="layer" :disabled="committing" /> {{ layer }}</label>
+            <label v-for="layer in drawing.layers" :key="layer"><input v-model="layers" type="checkbox" :value="layer"
+                :disabled="committing" /> {{ layer }}</label>
           </div>
         </details>
         <fieldset :disabled="committing">
@@ -26,8 +31,10 @@
           <label><input v-model="mode" type="radio" value="editable" /> 识别并生成户型</label>
         </fieldset>
         <p v-if="mode === 'underlay'">底图用于本次编辑，可在平面视口中切换显示。</p>
-        <p v-if="mode === 'editable' && candidate" role="status">将在当前标高新增 {{ candidate.operations.length }} 个构件<span v-if="candidate.skipped">，{{ candidate.skipped }} 个候选略过</span>。生成后可在属性面板核对墙高与门窗尺寸。</p>
-        <p v-if="mode === 'editable' && candidate && !candidate.operations.length" role="status">可以选择具有墙和门窗的图层，或切换为底图临摹。</p>
+        <p v-if="mode === 'editable' && candidate" role="status">将在当前标高新增 {{ candidate.operations.length }} 个构件<span
+            v-if="candidate.skipped">，{{ candidate.skipped }} 个候选略过</span>。生成后可在属性面板核对墙高与门窗尺寸。</p>
+        <p v-if="mode === 'editable' && candidate && !candidate.operations.length" role="status">可以选择具有墙和门窗的图层，或切换为底图临摹。
+        </p>
       </template>
     </div>
     <template #footer>
@@ -147,11 +154,44 @@ async function apply() {
 </script>
 
 <style scoped>
-.import-form, .field { display: grid; gap: 8px; }
-.import-form { gap: 14px; }
-.import-form p { margin: 0; }
-.field select, .field input { width: 100%; min-width: 0; font: inherit; }
-.import-error { color: var(--el-color-danger); }
-.layers { display: grid; gap: 4px; max-height: 150px; overflow: auto; padding: 8px 2px; }
-fieldset { display: flex; gap: 16px; border: 1px solid var(--el-border-color); border-radius: 6px; padding: 8px; }
+.import-form,
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.import-form {
+  gap: 14px;
+}
+
+.import-form p {
+  margin: 0;
+}
+
+.field select,
+.field input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+
+.import-error {
+  color: var(--el-color-danger);
+}
+
+.layers {
+  display: grid;
+  gap: 4px;
+  max-height: 150px;
+  overflow: auto;
+  padding: 8px 2px;
+}
+
+fieldset {
+  display: flex;
+  gap: 16px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 6px;
+  padding: 8px;
+}
 </style>

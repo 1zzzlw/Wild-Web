@@ -9,12 +9,8 @@
       </span>
       <span class="summary-title">{{ summaryTitle }}</span>
       <span class="summary-meta">{{ summaryMeta }}</span>
-      <button
-        v-if="turn.plan"
-        type="button"
-        class="plan-window-toggle"
-        @click.prevent.stop="planWindowOpen = !planWindowOpen"
-      >{{ planWindowOpen ? '收起计划' : '查看计划' }}</button>
+      <button v-if="turn.plan" type="button" class="plan-window-toggle"
+        @click.prevent.stop="planWindowOpen = !planWindowOpen">{{ planWindowOpen ? '收起计划' : '查看计划' }}</button>
       <span class="summary-chevron">›</span>
     </summary>
 
@@ -30,15 +26,21 @@
         <div class="design-concept">{{ turn.design_document.decisions.concept }}</div>
         <details v-if="architectureDecisions?.design_intent" class="design-details" open>
           <summary>设计目标与方案组织</summary>
-          <div v-for="(goal, index) in architectureDecisions.design_intent.goals" :key="`goal-${index}`">{{ goal }}</div>
-          <div v-if="architectureDecisions.design_intent.spatial_strategy">{{ architectureDecisions.design_intent.spatial_strategy }}</div>
-          <div v-if="architectureDecisions.design_intent.composition">{{ architectureDecisions.design_intent.composition }}</div>
-          <div v-if="architectureDecisions.design_intent.material_strategy">{{ architectureDecisions.design_intent.material_strategy }}</div>
-          <div v-for="(assumption, index) in architectureDecisions.design_intent.assumptions" :key="`assumption-${index}`">设计假设：{{ assumption }}</div>
+          <div v-for="(goal, index) in architectureDecisions.design_intent.goals" :key="`goal-${index}`">{{ goal }}
+          </div>
+          <div v-if="architectureDecisions.design_intent.spatial_strategy">{{
+            architectureDecisions.design_intent.spatial_strategy }}</div>
+          <div v-if="architectureDecisions.design_intent.composition">{{ architectureDecisions.design_intent.composition
+            }}</div>
+          <div v-if="architectureDecisions.design_intent.material_strategy">{{
+            architectureDecisions.design_intent.material_strategy }}</div>
+          <div v-for="(assumption, index) in architectureDecisions.design_intent.assumptions"
+            :key="`assumption-${index}`">设计假设：{{ assumption }}</div>
         </details>
         <details v-if="turn.design_document.decisions.design_rationale?.length" class="design-details">
           <summary>设计依据与表达限制</summary>
-          <div v-for="(reason, index) in turn.design_document.decisions.design_rationale" :key="`reason-${index}`">{{ reason }}</div>
+          <div v-for="(reason, index) in turn.design_document.decisions.design_rationale" :key="`reason-${index}`">{{
+            reason }}</div>
         </details>
         <!-- 建筑与物件是 decisions 带标签联合的两支，字段不重叠：
              模板必须按 kind 收窄后再读，否则读 massing 会直接抛异常。 -->
@@ -47,7 +49,8 @@
           <span>{{ architectureDecisions.massing.floors }} 层</span>
           <span>{{ architectureDecisions.volumes.length }} 个体量</span>
           <span>{{ architectureDecisions.envelope.system }}</span>
-          <span>{{ architectureDecisions.roofs?.length ? architectureDecisions.roofs.map(roof => roof.geometry.type).join('、') : architectureDecisions.roof.type }} 屋顶</span>
+          <span>{{architectureDecisions.roofs?.length ? architectureDecisions.roofs.map(roof =>
+            roof.geometry.type).join('、') : architectureDecisions.roof.type }} 屋顶</span>
           <span v-if="designMaterialConcept">{{ designMaterialConcept }}</span>
         </div>
         <div v-else-if="objectDecisions" class="design-facts">
@@ -56,11 +59,8 @@
           <span v-if="designMaterialConcept">{{ designMaterialConcept }}</span>
         </div>
         <div v-if="objectDecisions" class="design-objects">
-          <div
-            v-for="(item, index) in objectDecisions.objects"
-            :key="`${item.kind}-${item.subtype}-${index}`"
-            class="design-object"
-          >
+          <div v-for="(item, index) in objectDecisions.objects" :key="`${item.kind}-${item.subtype}-${index}`"
+            class="design-object">
             <span class="object-name">{{ item.subtype || item.kind }} × {{ item.count }}</span>
             <span class="object-size">
               {{ item.width.toFixed(2) }} × {{ item.depth.toFixed(2) }} × {{ item.height.toFixed(2) }}m
@@ -86,20 +86,14 @@
             <strong>{{ constraint.kind }}</strong> · {{ constraint.expression }}
           </div>
           <div v-if="objectDecisions" class="design-quota">
-            <span
-              v-for="(item, index) in objectDecisions.objects"
-              :key="`quota-${item.kind}-${item.subtype}-${index}`"
-            >{{ item.subtype || item.kind }} × {{ item.count }}</span>
+            <span v-for="(item, index) in objectDecisions.objects"
+              :key="`quota-${item.kind}-${item.subtype}-${index}`">{{ item.subtype || item.kind }} × {{ item.count
+              }}</span>
           </div>
         </details>
       </section>
-      <details
-        v-for="step in turn.steps.filter(step => !step.node.startsWith('plan:'))"
-        :key="step.node"
-        :id="`agent-step-${turn.turn_id}-${step.node}`"
-        class="execution-step"
-        :open="step.status === 'running'"
-      >
+      <details v-for="step in turn.steps.filter(step => !step.node.startsWith('plan:'))" :key="step.node"
+        :id="`agent-step-${turn.turn_id}-${step.node}`" class="execution-step" :open="step.status === 'running'">
         <summary class="step-summary">
           <span :class="['step-dot', `status-${step.status}`]"></span>
           <span class="step-label">{{ step.label }}</span>
@@ -125,11 +119,8 @@
           </span>
           <details v-if="step.diagnostic.rag_hits?.length" class="rag-trace">
             <summary>命中 {{ step.diagnostic.rag_hits.length }} 条知识</summary>
-            <div
-              v-for="(hit, index) in step.diagnostic.rag_hits"
-              :key="`${hit.source}:${hit.heading}:${index}`"
-              class="rag-hit"
-            >
+            <div v-for="(hit, index) in step.diagnostic.rag_hits" :key="`${hit.source}:${hit.heading}:${index}`"
+              class="rag-hit">
               <span>{{ hit.heading || '未命名片段' }}</span>
               <span>{{ hit.source }}</span>
             </div>
@@ -137,7 +128,8 @@
         </div>
       </details>
 
-      <div v-if="turn.status === 'running' && turn.steps.length === 0" class="execution-empty">{{ pendingProgress }}</div>
+      <div v-if="turn.status === 'running' && turn.steps.length === 0" class="execution-empty">{{ pendingProgress }}
+      </div>
 
       <details v-if="turn.validation_steps.length" class="validation-details">
         <summary>
@@ -146,11 +138,8 @@
             · {{ validationErrorCount }} 个错误
           </span>
         </summary>
-        <div
-          v-for="(step, index) in turn.validation_steps"
-          :key="`${index}-${step.label}`"
-          :class="['validation-line', `status-${step.status}`]"
-        >
+        <div v-for="(step, index) in turn.validation_steps" :key="`${index}-${step.label}`"
+          :class="['validation-line', `status-${step.status}`]">
           {{ step.label }}
         </div>
       </details>
@@ -171,17 +160,13 @@
     </div>
 
     <Teleport to="body">
-      <aside
-        v-if="turn.plan && planWindowOpen"
-        class="plan-floating-window"
-        role="dialog"
-        aria-label="执行计划"
-      >
+      <aside v-if="turn.plan && planWindowOpen" class="plan-floating-window" role="dialog" aria-label="执行计划">
         <header class="plan-floating-header">
           <div>
             <strong>执行计划</strong>
             <span>已结束 {{ planCounts.ended }}/{{ planCounts.total }} 个任务</span>
-            <span v-if="markerCounts.total">已落实 {{ markerCounts.implemented }}/{{ markerCounts.total }} 个标记<span v-if="markerCounts.abandoned"> · 舍弃 {{ markerCounts.abandoned }}</span></span>
+            <span v-if="markerCounts.total">已落实 {{ markerCounts.implemented }}/{{ markerCounts.total }} 个标记<span
+                v-if="markerCounts.abandoned"> · 舍弃 {{ markerCounts.abandoned }}</span></span>
           </div>
           <div class="plan-floating-actions">
             <button type="button" @click="planWindowMinimized = !planWindowMinimized">
@@ -192,7 +177,8 @@
         </header>
         <template v-if="!planWindowMinimized">
           <div class="plan-floating-meta">
-            <span>粒度：{{ BUILDING_DETAIL_LEVELS.find(level => level.value === turn.plan?.detail_level)?.label || '低' }}</span>
+            <span>粒度：{{BUILDING_DETAIL_LEVELS.find(level => level.value === turn.plan?.detail_level)?.label || '低'
+              }}</span>
             <span>第 {{ turn.plan.iterations || 0 }} 轮</span>
             <span>{{ planBatchCount }} 个生成批次</span>
             <span v-if="planParallelGroups">{{ planParallelGroups }} 个并发组</span>
@@ -201,12 +187,10 @@
             <strong>待处理 {{ planShortfall.length }} 条</strong>
           </div>
           <div class="dynamic-plan-tasks plan-floating-tasks">
-            <div
-              v-for="item in turn.plan.items"
-              :key="item.id"
-              :class="['dynamic-plan-task', `plan-${planItemState(item)}`, { 'plan-running': itemStep(item)?.status === 'running' }]"
-            >
-              <span class="plan-step-mark">{{ itemStep(item)?.status === 'running' ? '⟳' : planItemMark(planItemState(item)) }}</span>
+            <div v-for="item in turn.plan.items" :key="item.id"
+              :class="['dynamic-plan-task', `plan-${planItemState(item)}`, { 'plan-running': itemStep(item)?.status === 'running' }]">
+              <span class="plan-step-mark">{{ itemStep(item)?.status === 'running' ? '⟳' :
+                planItemMark(planItemState(item)) }}</span>
               <span class="plan-step-main">
                 <strong>{{ item.label || item.id }}</strong>
                 <small>{{ planItemDetail(item) }}</small>
@@ -457,10 +441,23 @@ onUnmounted(() => {
   font-weight: 700;
 }
 
-.status-mark.status-error { color: var(--studio-danger); }
-.status-mark.status-waiting_review { color: var(--studio-orange); }
-.summary-title { color: var(--studio-text); font-weight: 600; }
-.summary-meta { color: var(--studio-muted); }
+.status-mark.status-error {
+  color: var(--studio-danger);
+}
+
+.status-mark.status-waiting_review {
+  color: var(--studio-orange);
+}
+
+.summary-title {
+  color: var(--studio-text);
+  font-weight: 600;
+}
+
+.summary-meta {
+  color: var(--studio-muted);
+}
+
 .plan-window-toggle {
   margin-left: auto;
   padding: 2px 7px;
@@ -471,10 +468,24 @@ onUnmounted(() => {
   font-size: 10px;
   cursor: pointer;
 }
-.plan-window-toggle:hover { background: var(--studio-hover); }
-.summary-chevron { margin-left: auto; color: var(--studio-muted); transition: transform .18s; }
-.plan-window-toggle + .summary-chevron { margin-left: 0; }
-.execution-panel[open] > .execution-summary .summary-chevron { transform: rotate(90deg); }
+
+.plan-window-toggle:hover {
+  background: var(--studio-hover);
+}
+
+.summary-chevron {
+  margin-left: auto;
+  color: var(--studio-muted);
+  transition: transform .18s;
+}
+
+.plan-window-toggle+.summary-chevron {
+  margin-left: 0;
+}
+
+.execution-panel[open]>.execution-summary .summary-chevron {
+  transform: rotate(90deg);
+}
 
 .spinner {
   width: 12px;
@@ -525,10 +536,26 @@ onUnmounted(() => {
   background: linear-gradient(135deg, var(--studio-hover), var(--studio-hover));
 }
 
-.plan-floating-header > div:first-child { display: grid; gap: 2px; }
-.plan-floating-header strong { color: var(--studio-text); font-size: 13px; }
-.plan-floating-header span { color: var(--studio-accent); font-size: 10px; }
-.plan-floating-actions { display: flex; gap: 5px; }
+.plan-floating-header>div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.plan-floating-header strong {
+  color: var(--studio-text);
+  font-size: 13px;
+}
+
+.plan-floating-header span {
+  color: var(--studio-accent);
+  font-size: 10px;
+}
+
+.plan-floating-actions {
+  display: flex;
+  gap: 5px;
+}
+
 .plan-floating-actions button {
   min-height: 24px;
   padding: 2px 7px;
@@ -539,7 +566,10 @@ onUnmounted(() => {
   font-size: 10px;
   cursor: pointer;
 }
-.plan-floating-actions button:hover { background: var(--studio-hover); }
+
+.plan-floating-actions button:hover {
+  background: var(--studio-hover);
+}
 
 .plan-floating-meta {
   display: flex;
@@ -547,6 +577,7 @@ onUnmounted(() => {
   gap: 5px;
   padding: 9px 11px 3px;
 }
+
 .plan-floating-meta span {
   padding: 2px 6px;
   color: var(--studio-accent);
@@ -554,14 +585,21 @@ onUnmounted(() => {
   background: var(--studio-hover);
   font-size: 9.5px;
 }
-.plan-floating-window > .plan-change-summary { padding: 6px 11px 0; }
+
+.plan-floating-window>.plan-change-summary {
+  padding: 6px 11px 0;
+}
+
 .plan-floating-tasks {
   max-height: calc(min(68vh, 720px) - 104px);
   overflow-y: auto;
   padding: 7px 10px 11px;
   scrollbar-width: thin;
 }
-.plan-execution-mode { color: var(--studio-accent) !important; }
+
+.plan-execution-mode {
+  color: var(--studio-accent) !important;
+}
 
 @media (max-width: 720px) {
   .plan-floating-window {
@@ -582,8 +620,18 @@ onUnmounted(() => {
   background: var(--studio-hover);
 }
 
-.design-concept { color: var(--studio-text); font-size: 11px; line-height: 1.5; }
-.design-facts { display: flex; flex-wrap: wrap; gap: 5px; }
+.design-concept {
+  color: var(--studio-text);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.design-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
 .design-facts span,
 .design-quota span {
   padding: 2px 6px;
@@ -592,14 +640,38 @@ onUnmounted(() => {
   background: var(--studio-hover);
   font-size: 10px;
 }
-.design-details { color: var(--studio-muted); font-size: 10.5px; }
-.design-details > summary { cursor: pointer; color: var(--studio-muted); }
-.design-details > div { padding-top: 4px; }
-.design-details strong { color: var(--studio-accent); font-size: 9.5px; }
-.design-quota { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.design-details {
+  color: var(--studio-muted);
+  font-size: 10.5px;
+}
+
+.design-details>summary {
+  cursor: pointer;
+  color: var(--studio-muted);
+}
+
+.design-details>div {
+  padding-top: 4px;
+}
+
+.design-details strong {
+  color: var(--studio-accent);
+  font-size: 9.5px;
+}
+
+.design-quota {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 
 /* 物件方案：逐件列出"做几个、多大、怎么摆"——审核要看的正是这三件事。 */
-.design-objects { display: grid; gap: 3px; }
+.design-objects {
+  display: grid;
+  gap: 3px;
+}
+
 .design-object {
   display: flex;
   flex-wrap: wrap;
@@ -609,17 +681,57 @@ onUnmounted(() => {
   border-radius: 4px;
   background: var(--studio-hover);
 }
-.object-name { color: var(--studio-text); font-size: 10.5px; }
-.object-size { color: var(--studio-muted); font-size: 10px; }
-.object-placement { color: var(--studio-muted); font-size: 10px; }
 
-.execution-plan-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.execution-plan-header strong { color: var(--studio-text); font-size: 12px; }
-.execution-plan-header span { color: var(--studio-muted); font-size: 10.5px; }
+.object-name {
+  color: var(--studio-text);
+  font-size: 10.5px;
+}
+
+.object-size {
+  color: var(--studio-muted);
+  font-size: 10px;
+}
+
+.object-placement {
+  color: var(--studio-muted);
+  font-size: 10px;
+}
+
+.execution-plan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.execution-plan-header strong {
+  color: var(--studio-text);
+  font-size: 12px;
+}
+
+.execution-plan-header span {
+  color: var(--studio-muted);
+  font-size: 10.5px;
+}
+
 /* 条目状态配色与后端 PlanStatus 一一对应（§2.6 计划态） */
-.plan-change-summary { display: grid; gap: 2px; color: var(--studio-muted); font-size: 10px; }
-.plan-change-summary strong { color: var(--studio-text); font-size: 10.5px; }
-.dynamic-plan-tasks { display: grid; gap: 5px; }
+.plan-change-summary {
+  display: grid;
+  gap: 2px;
+  color: var(--studio-muted);
+  font-size: 10px;
+}
+
+.plan-change-summary strong {
+  color: var(--studio-text);
+  font-size: 10.5px;
+}
+
+.dynamic-plan-tasks {
+  display: grid;
+  gap: 5px;
+}
+
 .dynamic-plan-task {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto;
@@ -630,21 +742,84 @@ onUnmounted(() => {
   border-radius: 6px;
   background: var(--studio-hover);
 }
-.dynamic-plan-task.plan-ready { border-color: var(--studio-accent-border); background: var(--studio-hover); }
-.dynamic-plan-task.plan-running { border-color: var(--studio-accent-border); }
-.plan-item-thinking { grid-column: 1 / -1; min-width: 0; color: var(--studio-muted); font-size: 11px; }
-.plan-item-thinking > summary { cursor: pointer; padding: 3px 0; }
-.plan-item-thinking .thinking-content { max-height: 240px; overflow-y: auto; overflow-wrap: anywhere; padding: 5px 0; }
-.plan-item-reasoning { border-top: 1px solid var(--studio-border); }
-.dynamic-plan-task.plan-done .plan-step-mark { color: var(--studio-accent); }
-.dynamic-plan-task.plan-abandoned .plan-step-mark { color: var(--studio-danger); }
-.dynamic-plan-task.plan-unsupported .plan-step-mark { color: var(--studio-orange); }
-.dynamic-plan-task .plan-step-main small { white-space: normal; }
-.plan-phase { color: var(--studio-accent); font-size: 9.5px; white-space: nowrap; }
-.plan-step-mark { color: var(--studio-accent); font-weight: 700; }
-.plan-step-main { display: grid; min-width: 0; gap: 2px; }
-.plan-step-main strong { color: var(--studio-text); font-size: 11px; }
-.plan-step-main small { overflow: hidden; color: var(--studio-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+
+.dynamic-plan-task.plan-ready {
+  border-color: var(--studio-accent-border);
+  background: var(--studio-hover);
+}
+
+.dynamic-plan-task.plan-running {
+  border-color: var(--studio-accent-border);
+}
+
+.plan-item-thinking {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--studio-muted);
+  font-size: 11px;
+}
+
+.plan-item-thinking>summary {
+  cursor: pointer;
+  padding: 3px 0;
+}
+
+.plan-item-thinking .thinking-content {
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 5px 0;
+}
+
+.plan-item-reasoning {
+  border-top: 1px solid var(--studio-border);
+}
+
+.dynamic-plan-task.plan-done .plan-step-mark {
+  color: var(--studio-accent);
+}
+
+.dynamic-plan-task.plan-abandoned .plan-step-mark {
+  color: var(--studio-danger);
+}
+
+.dynamic-plan-task.plan-unsupported .plan-step-mark {
+  color: var(--studio-orange);
+}
+
+.dynamic-plan-task .plan-step-main small {
+  white-space: normal;
+}
+
+.plan-phase {
+  color: var(--studio-accent);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.plan-step-mark {
+  color: var(--studio-accent);
+  font-weight: 700;
+}
+
+.plan-step-main {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.plan-step-main strong {
+  color: var(--studio-text);
+  font-size: 11px;
+}
+
+.plan-step-main small {
+  overflow: hidden;
+  color: var(--studio-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .interruption-notice {
   margin: 4px 0 8px;
@@ -674,15 +849,48 @@ onUnmounted(() => {
   border-radius: 50%;
   background: var(--studio-surface);
 }
-.step-dot.status-running { background: var(--studio-hover); box-shadow: 0 0 0 3px rgba(41, 76, 61, 0.12); }
-.step-dot.status-done { background: var(--studio-hover); }
-.step-dot.status-error { background: rgba(166, 78, 60, 0.08); }
-.step-dot.status-stopped { background: var(--studio-surface); }
-.step-dot.status-skipped { background: var(--studio-hover); }
 
-.step-label { color: var(--studio-text); font-weight: 550; white-space: nowrap; }
-.step-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--studio-muted); }
-.step-state { margin-left: auto; color: var(--studio-muted); font-size: 10.5px; white-space: nowrap; }
+.step-dot.status-running {
+  background: var(--studio-hover);
+  box-shadow: 0 0 0 3px rgba(41, 76, 61, 0.12);
+}
+
+.step-dot.status-done {
+  background: var(--studio-hover);
+}
+
+.step-dot.status-error {
+  background: rgba(166, 78, 60, 0.08);
+}
+
+.step-dot.status-stopped {
+  background: var(--studio-surface);
+}
+
+.step-dot.status-skipped {
+  background: var(--studio-hover);
+}
+
+.step-label {
+  color: var(--studio-text);
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.step-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--studio-muted);
+}
+
+.step-state {
+  margin-left: auto;
+  color: var(--studio-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
 
 .step-thinking {
   margin: 0 0 8px 14px;
@@ -706,9 +914,20 @@ onUnmounted(() => {
   overflow-wrap: anywhere;
 }
 
-.thinking-content :deep(p) { margin: 3px 0; }
-.thinking-content :deep(ul), .thinking-content :deep(ol) { margin: 4px 0; padding-left: 18px; }
-.thinking-content :deep(code) { color: var(--studio-orange); font-family: Consolas, monospace; }
+.thinking-content :deep(p) {
+  margin: 3px 0;
+}
+
+.thinking-content :deep(ul),
+.thinking-content :deep(ol) {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.thinking-content :deep(code) {
+  color: var(--studio-orange);
+  font-family: Consolas, monospace;
+}
 
 .step-diagnostics,
 .metrics-grid {
@@ -724,7 +943,7 @@ onUnmounted(() => {
   flex-basis: 100%;
 }
 
-.rag-trace > summary {
+.rag-trace>summary {
   cursor: pointer;
   color: var(--studio-muted);
 }
@@ -752,14 +971,42 @@ onUnmounted(() => {
   font-size: 11px;
 }
 
-.validation-details > summary,
-.developer-details > summary { cursor: pointer; }
-.validation-error, .validation-line.status-error { color: var(--studio-danger); }
-.validation-line { padding: 3px 0 0 12px; color: var(--studio-muted); }
-.validation-line.status-warn { color: var(--studio-orange); }
-.validation-line.status-ok { color: var(--studio-accent); }
-.execution-empty { padding: 8px 0; color: var(--studio-muted); font-size: 11px; }
-.metrics-grid { margin: 7px 0 0 12px; }
+.validation-details>summary,
+.developer-details>summary {
+  cursor: pointer;
+}
 
-@keyframes spin { to { transform: rotate(360deg); } }
+.validation-error,
+.validation-line.status-error {
+  color: var(--studio-danger);
+}
+
+.validation-line {
+  padding: 3px 0 0 12px;
+  color: var(--studio-muted);
+}
+
+.validation-line.status-warn {
+  color: var(--studio-orange);
+}
+
+.validation-line.status-ok {
+  color: var(--studio-accent);
+}
+
+.execution-empty {
+  padding: 8px 0;
+  color: var(--studio-muted);
+  font-size: 11px;
+}
+
+.metrics-grid {
+  margin: 7px 0 0 12px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 </style>
